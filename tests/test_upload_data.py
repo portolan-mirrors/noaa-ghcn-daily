@@ -134,6 +134,17 @@ with tempfile.TemporaryDirectory() as tmp:
         "an absolute data_dir walks the same tree",
     )
 
+    # Upload order: files with no year first, then years newest first.
+    with tempfile.TemporaryDirectory() as otmp:
+        oroot = pathlib.Path(otmp)
+        for rel in ("staging/year=2003/a.parquet", "staging/alltime.parquet",
+                    "staging/year=2024/a.parquet", "staging/fire-2010.pmtiles"):
+            write(oroot / rel)
+        order = [u.key for u in collect_data_uploads(config, oroot)]
+        check(order == ["a/prefix/alltime.parquet", "a/prefix/year=2024/a.parquet",
+                        "a/prefix/fire-2010.pmtiles", "a/prefix/year=2003/a.parquet"],
+              f"uploads go whole-record first, then newest year first: {order}")
+
     # --- an absent or wrong data_dir exits with a message ---------------
     message = exit_message(lambda: data_root(dict(config, data_dir=""), root))
     check("data_dir" in message, f"an empty data_dir names the key: {message}")

@@ -44,6 +44,7 @@ from publish import (  # noqa: E402
     Upload,
     aws_session,
     content_type_for,
+    describe_profile,
     is_publishable,
     is_unchanged,
     load_config,
@@ -79,7 +80,7 @@ def data_root(config: dict[str, str], root: Path = ROOT) -> Path:
         sys.exit(
             "catalog.publish.yaml sets no data_dir, so there is nothing to "
             "upload.\nSet data_dir to the directory that holds your data "
-            "files.\nSee the commented example in catalog.publish.yaml."
+            "files.\nSet it in catalog.publish.yaml, relative to the repository root."
         )
     base = Path(configured)
     if not base.is_absolute():
@@ -164,9 +165,8 @@ def main() -> int:
     parser.add_argument(
         "--data-dir",
         help=(
-            "override catalog.publish.yaml's data_dir. CI builds into the "
-            "checkout, while the configured value points at a local staging "
-            "tree beside it, so the two disagree without this."
+            "walk this directory instead of catalog.publish.yaml's data_dir; "
+            "a relative path resolves against the repository root"
         ),
     )
     args = parser.parse_args()
@@ -181,7 +181,7 @@ def main() -> int:
         print("catalog.publish.yaml still carries template values:")
         for value in stale:
             print(f"  {value}")
-        print("\nEdit write_prefix and public_base, then see SETUP.md.")
+        print("\nEdit write_prefix and public_base in catalog.publish.yaml.")
         return 1
 
     bucket, prefix = split_s3_uri(config["write_prefix"])
@@ -195,7 +195,7 @@ def main() -> int:
 
     print(f"data_dir:    {base}/")
     print(f"target:      s3://{bucket}/{prefix}")
-    print(f"aws profile: {config.get('profile') or '(default session)'}")
+    print(f"aws profile: {describe_profile(config)}")
     print(f"suffixes:    {', '.join(sorted(PUBLISHABLE_SUFFIXES))}")
     print(f"{len(uploads)} file(s) staged, {len(changed)} to upload")
     print("this never deletes; removing a file here does not unpublish it")

@@ -206,6 +206,29 @@ def is_unchanged(upload: Upload, index: dict[str, tuple[int, str]]) -> bool:
     return etag == md5(upload.local)
 
 
+def effective_profile(config: dict[str, str]) -> str | None:
+    """The profile the session really uses.
+
+    In CI there is no named profile: credentials arrive as environment
+    variables, and they win over a configured profile.
+    """
+    import os
+
+    if os.environ.get("AWS_ACCESS_KEY_ID"):
+        return None
+    return config.get("profile") or None
+
+
+def describe_profile(config: dict[str, str]) -> str:
+    """The profile line both scripts print, naming an ignored profile."""
+    profile = effective_profile(config)
+    if profile:
+        return profile
+    if config.get("profile"):
+        return f"(environment credentials; ignoring {config['profile']})"
+    return "(default session)"
+
+
 def aws_session(config: dict[str, str]):
     """The one boto3 session every AWS call in this script is built from.
 
@@ -216,14 +239,8 @@ def aws_session(config: dict[str, str]):
     """
     import boto3
 
-    # In CI there is no named profile: credentials arrive as environment
-    # variables. Honour the configured profile only when it exists locally.
-    import os
-    profile = config.get("profile") or None
-    if os.environ.get("AWS_ACCESS_KEY_ID"):
-        profile = None
     return boto3.Session(
-        profile_name=profile,
+        profile_name=effective_profile(config),
         region_name=config.get("region") or None,
     )
 
@@ -291,8 +308,21 @@ def s3_client(session, config: dict[str, str]):
 
 
 def status_of(exc) -> int | None:
-    meta = getattr(exc, "response", None) or {}
-    return (meta.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+    """The HTTP status behind an error, looking through wrappers.
+
+    boto3's upload_file catches botocore's ClientError and raises
+    S3UploadFailedError, which has no response, from inside the except
+    block. The status is on the ClientError in __context__ (or __cause__).
+    """
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        meta = getattr(exc, "response", None) or {}
+        status = (meta.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+        if status is not None:
+            return status
+        exc = exc.__cause__ or exc.__context__
+    return None
 
 
 def is_transient(exc) -> bool:
@@ -410,7 +440,7 @@ def main() -> int:
         print("catalog.publish.yaml still carries template values:")
         for value in stale:
             print(f"  {value}")
-        print("\nEdit write_prefix and public_base, then see SETUP.md.")
+        print("\nEdit write_prefix and public_base in catalog.publish.yaml.")
         return 1
 
     bucket, prefix = split_s3_uri(config["write_prefix"])
@@ -425,7 +455,7 @@ def main() -> int:
 
     print(f"publish_dir: {config['publish_dir']}/")
     print(f"target:      s3://{bucket}/{prefix}")
-    print(f"aws profile: {config.get('profile') or '(default session)'}")
+    print(f"aws profile: {describe_profile(config)}")
     print(f"{len(uploads)} file(s) published, {len(changed)} to upload")
     print("this never deletes; removing a file here does not unpublish it")
 

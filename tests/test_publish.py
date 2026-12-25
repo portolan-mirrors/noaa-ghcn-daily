@@ -273,8 +273,7 @@ else:
 
 # --- gateway retry -----------------------------------------------------------
 # Source Cooperative's CDN answers 524 on a slow UploadPart, which botocore's
-# standard retry mode does not treat as retryable. 2022 and 2023 both failed
-# publishing that way after their data had already been rebuilt.
+# standard retry mode does not treat as retryable.
 import time  # noqa: E402
 
 from publish import (  # noqa: E402
@@ -290,10 +289,17 @@ class Boom(Exception):
         self.response = {"ResponseMetadata": {"HTTPStatusCode": code}}
 
 
+class S3UploadFailedError(Exception):
+    """boto3's wrapper: no response of its own."""
+
+
 class FlakyClient:
     """Fails for the first `n` attempts, then succeeds.
 
-    `code` is an HTTP status, or an exception instance to raise as-is.
+    `code` is an HTTP status, or an exception instance to raise as-is. A
+    status is raised the way boto3's upload_file raises it: the ClientError
+    is caught and S3UploadFailedError raised inside the except block, so the
+    status is only on __context__.
     """
 
     def __init__(self, code, n, log):
@@ -302,7 +308,12 @@ class FlakyClient:
     def upload_file(self, local, bucket, key, ExtraArgs, Config=None):
         if self.left > 0:
             self.left -= 1
-            raise self.code if isinstance(self.code, Exception) else Boom(self.code)
+            if isinstance(self.code, Exception):
+                raise self.code
+            try:
+                raise Boom(self.code)
+            except Boom as e:
+                raise S3UploadFailedError(f"Failed to upload {local}: {e}")
         self.log.append(key)
 
 
@@ -316,10 +327,18 @@ class FlakySession:
 
 
 check(status_of(Boom(524)) == 524, "status_of reads the HTTP status")
+try:
+    try:
+        raise Boom(524)
+    except Boom:
+        raise S3UploadFailedError("wrapped")
+except S3UploadFailedError as wrapped:
+    check(status_of(wrapped) == 524, "status_of reads the status through boto3's wrapper")
+    check(is_transient(wrapped), "a wrapped gateway status is transient")
 
 
-# A dropped connection has no HTTP status. Retrying only on status codes let a
-# single lost part fail a 1.3 GB upload outright.
+# A dropped connection has no HTTP status. Retrying only on status codes
+# would let a single lost part fail a large upload outright.
 class EndpointConnectionError(Exception):
     pass
 
@@ -363,8 +382,8 @@ with tempfile.TemporaryDirectory() as tmp:
         failed = upload_all(sess, "a-bucket", one)
     check(failed == ["p/r.json"], "403 fails immediately instead of retrying")
 
-    # The real 2020 failure: the connection dropped on part 7 of a multipart
-    # upload, with no HTTP status anywhere.
+    # A connection dropped in the middle of a multipart upload, with no HTTP
+    # status anywhere.
     sess = FlakySession(EndpointConnectionError("could not connect"), 3)
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
