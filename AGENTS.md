@@ -28,47 +28,55 @@ Files between `ops-sync` markers are synced from [portolan-ops](https://github.c
 One canonical home per fact. If a value like a color, URL, or policy line exists in portolan-ops, link to it rather than copying it.
 <!-- ops-sync:end -->
 
-## This Repository
+# NOAA GHCN-Daily: git-backed Portolan mirror
 
-A template for a git-backed Portolan catalog. Repositories created from it
-inherit everything here, so a mistake in this file propagates.
+The tools and the tracked metadata of a Portolan catalog of NOAA GHCN-Daily,
+published to Source Cooperative at `s3://portolan-mirrors/noaa-ghcn-daily`
+and served at <https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/catalog.json>.
+Tracking issue: portolan-sdi/portolan-data#122. Contact: nissim@radiant.earth.
 
-### The publish boundary
+The daily records (about 33 GB of Parquet in `s3://noaa-ghcn-pds`) are never
+copied. Items and indexes link them in place.
 
-`catalog/` is the published catalog. Everything in it is published, and
-nothing outside it ever is. Do not move a file into `catalog/` to make it
-publish, and do not add a path outside `publish_dir` to `tools/publish.py`.
-The boundary is the only thing standing between a scratch file and a public
-bucket, and it holds because it is structural rather than a list of
-exclusions.
+### Edit the generator, not its output
 
-### Data never enters git
+`tools/build_catalog.py` writes every STAC JSON file under `catalog/`, the
+decade subcatalogs' README.md and AGENTS.md, the year items, the network items
+and the stac-geoparquet indexes. `tools/build_stations.py` writes the station
+table and tiles. Hand-written inputs: the root and collection `README.md` and
+`AGENTS.md`, the styles in `catalog/*/styles/`, and the code lists in
+`tools/ghcn.py` (quoted from NOAA's readme.txt). The thumbnails come from
+`tools/render_thumbnail.py`, the icon from `tools/icon.py`.
 
-Never commit a GeoParquet, COG, PMTiles, Zarr, or COPC file. If a gate needs
-bytes to check, generate them in CI. Git keeps every version of a binary
-forever and deleting it later reclaims nothing.
+Item JSON and decade subcatalogs are git-ignored: they change with every
+NOAA rewrite. `tools/upstream.json` is the sync state (fingerprints and the
+`updated` time of each collection); only `tools/sync.py` writes it.
 
-### The conformance allow-list
+### Publishing
 
-`ACCEPTED` in `tests/test_conformance.py` ships empty. Never add an entry
-without a matching row in `docs/conformance.md` giving the rule, where it
-fires, why it is accepted, and the issue tracking its removal.
+CI publishes with the org-wide OIDC role: `.github/workflows/sync.yml`
+(daily, when the bucket listing changed) and `.github/workflows/publish.yml`
+(on a push to main that changes the catalog). To publish by hand from a
+machine with the Source Cooperative CLI login:
 
-### Published agent guides
+```bash
+eval "$(~/.cargo/bin/source-coop creds --format env)"
+env -u AWS_PROFILE .venv/bin/python tools/upload_data.py --confirm
+env -u AWS_PROFILE .venv/bin/python tools/publish.py --confirm
+```
 
-Every claim in a `catalog/**/AGENTS.md` is either quoted from a source or
-measured from the data. An invented join key or column name produces a
-confident wrong answer that nothing downstream catches.
+Upload data before metadata. Neither script deletes. This repository does not
+use `portolan push`.
 
-### The links back to this repository
+### Gates
 
-`catalog/catalog.json` ships a `vcs` link and an `issues` link. Both hrefs are
-setup placeholders, so `tests/test_setup.py` catches a half-edited repository.
-The Portolan spec recommends these two links for a git-backed catalog. See
-[git-backed catalogs](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md),
-which merged in August 2026.
+`python3 tests/run_all.py`. Every claim in a `catalog/**/AGENTS.md` is quoted
+from NOAA's documentation or measured, and every SQL fence and claim check is
+run by `tests/test_queries.py` (locally with `GHCN_QUERY_LOCAL=1` against the
+staging tree, in CI against the bucket). Do not write data-derived counts in
+prose: point at `table:row_count` or give a query.
 
-Keep both hrefs absolute. The repository sits outside the published catalog,
-so a relative href resolves against the public base URL. Each placeholder
-holds a `://`, because `tests/test_links.py` treats an href without one as a
-path and looks for it on disk.
+### Conformance allow-list
+
+`ACCEPTED` in `tests/test_conformance.py` is empty. Never add an entry
+without a row in `docs/conformance.md`.

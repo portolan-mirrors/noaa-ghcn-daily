@@ -41,3 +41,18 @@ When you accept one, add a row and a section explaining it, like this:
 Then add the rule id to ACCEPTED in tests/test_conformance.py. Both, or
 neither.
 -->
+
+## The data pass over NOAA's files
+
+`tests/test_conformance.py` runs rashid without the data pass, and
+`portolan check catalog --no-data` and `--data-scope local` both conform.
+`portolan check catalog` with the default data scope reads NOAA's Parquet
+over HTTPS and reports PTL-DAT-014 for partition files whose schemas differ.
+They differ only in type: where a flag column (`M_FLAG`, `Q_FLAG`, `S_FLAG`,
+`OBS_TIME`) has no values in a file, NOAA's writer types it `null`, and
+elsewhere it is `string`. Readers such as DuckDB and pyarrow unify the two,
+so every query in the docs reads across both. This catalog does not rewrite
+NOAA's files, so the finding stays until NOAA writes the flag columns as
+strings everywhere, or the rule treats a null-typed column as compatible.
+The data pass also reads every one of the 14,182 by_year files, so do not
+run it as a routine gate.
