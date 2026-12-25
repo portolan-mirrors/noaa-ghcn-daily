@@ -153,7 +153,7 @@ STATION_COLUMNS = [
                                "comes from (readme.txt section IV), decoded in `network`."),
     ("network", "string", "Meaning of `network_code` per readme.txt section IV."),
     ("elevation_m", "double", "Elevation in metres. Null where NOAA writes the missing value -999.9."),
-    ("gsn", "boolean", "True for a GCOS Surface Network (GSN) station."),
+    ("gsn", "boolean", "True for a GCOS Surface Network (GSN) station, false otherwise."),
     ("hcn_crn", "string", "`HCN` for a U.S. Historical Climatology Network station, `CRN` for a "
                           "U.S. Climate Reference Network or Regional Climate Network station, "
                           "otherwise null."),
@@ -164,7 +164,7 @@ STATION_COLUMNS = [
     ("record_years", "int32", "`last_year - first_year + 1`. A span, not a count of years with "
                               "data: gaps are not subtracted."),
     ("element_count", "int32", "Number of distinct elements the inventory lists for the station."),
-    ("elements", "list<string>", "The element codes the inventory lists, sorted."),
+    ("elements", "list<string>", "The element codes the inventory lists, sorted; empty for a station the inventory omits."),
     ("has_temperature", "boolean", "True when the inventory lists TMAX or TMIN."),
     ("prcp_first_year", "int32", "First year of unflagged PRCP (precipitation)."),
     ("prcp_last_year", "int32", "Last year of unflagged PRCP."),
@@ -328,6 +328,28 @@ def write_stac_geoparquet(items: list[dict], path: Path) -> None:
 
 # ------------------------------------------------------------------ inputs
 
+def check_listing(con, listing: Path) -> None:
+    """Refuse a listing taken while NODD was rewriting a partition.
+
+    A rewrite writes a new batch id (the 32-hex prefix of the file names).
+    Two batches in one year, or in one station, means old and new files sit
+    side by side and a glob would read both. A by_station file with a part
+    number above 0 would be dropped by the index, which keys assets by
+    element alone.
+    """
+    bad = con.execute(f"""
+        SELECT layout, coalesce(year::VARCHAR, station) AS part, count(DISTINCT batch) AS n
+        FROM read_parquet('{listing}') GROUP BY ALL HAVING n > 1 LIMIT 5""").fetchall()
+    if bad:
+        raise SystemExit(f"partitions with more than one write batch (upstream mid-rewrite?): {bad}")
+    multi = con.execute(f"""
+        SELECT count(*) FROM read_parquet('{listing}')
+        WHERE layout = 'by_station' AND part > 0""").fetchone()[0]
+    if multi:
+        raise SystemExit(f"{multi} by_station files have a part number above 0; the index "
+                         "keys assets by element alone and would drop them")
+
+
 class Inputs:
     def __init__(self, work: Path, data: Path):
         import duckdb
@@ -343,26 +365,7 @@ class Inputs:
         for p in (self.listing, self.stations):
             if not p.exists():
                 raise SystemExit(f"missing input {p}")
-        self.guard()
-
-    def guard(self) -> None:
-        """Refuse a listing taken while NODD was rewriting a partition.
-
-        A rewrite writes a new batch id (the 32-hex prefix of the file
-        names). Two batches in one year, or in one station, means old and
-        new files sit side by side and a glob would read both.
-        """
-        bad = self.con.execute(f"""
-            SELECT layout, coalesce(year::VARCHAR, station) AS part, count(DISTINCT batch) AS n
-            FROM read_parquet('{self.listing}') GROUP BY ALL HAVING n > 1 LIMIT 5""").fetchall()
-        if bad:
-            raise SystemExit(f"partitions with more than one write batch (upstream mid-rewrite?): {bad}")
-        multi = self.con.execute(f"""
-            SELECT count(*) FROM read_parquet('{self.listing}')
-            WHERE layout = 'by_station' AND part > 0""").fetchone()[0]
-        if multi:
-            raise SystemExit(f"{multi} by_station files have a part number above 0; the index "
-                             "keys assets by element alone and would drop them")
+        check_listing(self.con, self.listing)
 
     def year_rows(self) -> dict[int, list[tuple]]:
         rows = self.con.execute(f"""
@@ -729,7 +732,7 @@ def daily_by_year_collection(inp: Inputs, decades: dict[str, list[int]], year_it
         "ghcnd:source_updated": max(i["properties"]["updated"] for i in year_items.values()),
         "partition:scheme": "hive", "partition:strategy": "temporal",
         "partition:keys": [
-            {"name": "YEAR", "type": "int32", "description": "Calendar year of the observations."},
+            {"name": "YEAR", "type": "int64", "description": "Calendar year of the observations."},
             {"name": "ELEMENT", "type": "string", "description": "Element code, such as TMAX or PRCP."},
         ],
         "partition:file_count": n_files,

@@ -51,13 +51,12 @@ def fetch_sources(work: Path, heads: dict) -> Path:
         if (src / name).exists() and stamps.get(name) == want:
             continue
         if s3 is None:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
             from upstream import client
             s3 = client()
         tmp = src / (name + ".part")
         s3.download_file(BUCKET, name, str(tmp))
-        got = subprocess.run(["md5sum", str(tmp)], capture_output=True, text=True,
-                             check=True).stdout.split()[0]
+        with open(tmp, "rb") as f:
+            got = hashlib.file_digest(f, "md5").hexdigest()
         if "-" not in want and got != want:
             raise SystemExit(f"{name}: md5 {got} does not match ETag {want}")
         tmp.replace(src / name)
@@ -129,9 +128,9 @@ def build(work: Path, data: Path, skip_tiles: bool = False) -> dict:
         SELECT s.id, s.name, substr(s.id, 1, 2) AS country_code, c.country_name AS country,
                s.state, st.state_name, substr(s.id, 3, 1) AS network_code, n.network,
                CASE WHEN s.elev = -999.9 THEN NULL ELSE s.elev END AS elevation_m,
-               s.gsn = 'GSN' AS gsn, s.hcn_crn, s.wmo_id,
+               coalesce(s.gsn = 'GSN', false) AS gsn, s.hcn_crn, s.wmo_id,
                sp.first_year, sp.last_year, (sp.last_year - sp.first_year + 1) AS record_years,
-               coalesce(sp.element_count, 0) AS element_count, sp.elements,
+               coalesce(sp.element_count, 0) AS element_count, coalesce(sp.elements, []::VARCHAR[]) AS elements,
                coalesce(sp.tmax_first_year IS NOT NULL OR sp.tmin_first_year IS NOT NULL, false)
                    AS has_temperature,
                sp.prcp_first_year, sp.prcp_last_year, sp.snow_first_year, sp.snow_last_year,
@@ -187,12 +186,16 @@ def build(work: Path, data: Path, skip_tiles: bool = False) -> dict:
     tiles = out / "stations.pmtiles"
     if skip_tiles:
         # Keep the published tiles: the station files have not changed since
-        # they were built. Their size and checksum come from the last stats.
+        # they were built. Their size, checksum and the station-file ETags
+        # they were built from come from the last stats; tools/sync.py checks
+        # those ETags before it asks for a skip.
         previous = json.loads((work / "stations-stats.json").read_text())
         result["files"][tiles.name] = previous["files"][tiles.name]
+        result["tiles_sources"] = previous["tiles_sources"]
     else:
         build_tiles(con, final, tiles, work)
         result["files"][tiles.name] = file_fields(tiles)
+        result["tiles_sources"] = {name: heads[name]["etag"] for name in STATION_FILES}
     (work / "stations-stats.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
     return result
 
@@ -216,8 +219,9 @@ def build_tiles(con, parquet: Path, pmtiles: Path, work: Path) -> None:
         TO '{seq}' (FORMAT gdal, DRIVER 'GeoJSONSeq')""")
     tmp = work / "stations.pmtiles"
     tmp.unlink(missing_ok=True)
-    # Every station is kept from zoom 4; below that the densest are thinned
-    # so a world view stays small. Zoom 8 (about 600 m per pixel) separates
+    # Below zoom 5 the densest areas are thinned so a world view stays small;
+    # from zoom 5 every station north of 85.05 S (the Web Mercator limit) is
+    # kept. Measured with tippecanoe-decode. Zoom 8 (about 600 m per pixel) separates
     # neighbouring stations; clients overzoom past it. Input sorted by
     # last year draws the stations that still report on top.
     subprocess.run(["tippecanoe", "-q", "-o", str(tmp), "-l", "stations", "-Z0", "-z8",

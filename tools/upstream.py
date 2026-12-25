@@ -77,6 +77,22 @@ def parse(objs: list[dict]) -> tuple[list[dict], list[str]]:
     return rows, odd
 
 
+def unparsed_data(odd: list[str]) -> list[str]:
+    """Keys inside a YEAR= or STATION= partition that look like data but do
+    not follow the layout. Directory markers and job markers such as
+    _SUCCESS are not data. A data file the pattern misses would drop out of
+    the listing, and with it out of the published index, so it is an error.
+    """
+    out = []
+    for key in odd:
+        name = key.rsplit("/", 1)[-1]
+        if not name or name.startswith(("_", ".")):
+            continue
+        if "/YEAR=" in key or "/STATION=" in key:
+            out.append(key)
+    return out
+
+
 def list_all(s3) -> tuple[list[dict], list[str]]:
     year_objs, _ = list_prefix(s3, BY_YEAR)
     # Split by_station by the first three characters of the station id
@@ -87,6 +103,10 @@ def list_all(s3) -> tuple[list[dict], list[str]]:
         parts = list(pool.map(lambda g: list_prefix(s3, BY_STATION + g)[0], groups))
     station_objs = [o for part in parts for o in part]
     rows, odd = parse(year_objs + station_objs)
+    bad = unparsed_data(odd)
+    if bad:
+        raise SystemExit(f"{len(bad)} data keys do not follow the partition layout,"
+                         f" e.g. {bad[:3]}; update KEY in tools/upstream.py")
     listed = {r["station"] for r in rows if r["layout"] == "by_station"}
     expected = {p[len(BY_STATION) + len("STATION="):-1] for p in stations}
     if listed != expected:

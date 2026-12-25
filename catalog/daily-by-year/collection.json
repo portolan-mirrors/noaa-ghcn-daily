@@ -103,7 +103,7 @@
   "partition:keys": [
     {
       "name": "YEAR",
-      "type": "int32",
+      "type": "int64",
       "description": "Calendar year of the observations."
     },
     {
@@ -448,8 +448,8 @@
       ],
       "title": "Stations by first year of data",
       "description": "The default style of this collection: every station coloured by the first year of its record, over a basemap.",
-      "file:size": 406352,
-      "file:checksum": "1220613c538bca43b23474eff01fd3e31a3625dfa2057b65b77b5997bf4ee1d05d6d"
+      "file:size": 387053,
+      "file:checksum": "1220f33417dbbd327e08e9fb5b96cda111ca1b0fcfa6b6dd2a68a78c881f98de4764"
     },
     "style-first-year": {
       "href": "./styles/first-year.json",

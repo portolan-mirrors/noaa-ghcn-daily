@@ -264,7 +264,7 @@
         {
           "name": "gsn",
           "type": "boolean",
-          "description": "True for a GCOS Surface Network (GSN) station."
+          "description": "True for a GCOS Surface Network (GSN) station, false otherwise."
         },
         {
           "name": "hcn_crn",
@@ -299,7 +299,7 @@
         {
           "name": "elements",
           "type": "list<string>",
-          "description": "The element codes the inventory lists, sorted."
+          "description": "The element codes the inventory lists, sorted; empty for a station the inventory omits."
         },
         {
           "name": "has_temperature",
@@ -372,8 +372,8 @@
           "description": "Bounding box of `geometry`: the GeoParquet covering column, for row-group skipping."
         }
       ],
-      "file:checksum": "1220b2f803f0c6e819e7560344de9e490df9198332cd68bfb11b82cf4072e6338134",
-      "file:size": 5374549
+      "file:checksum": "12201672aed0f7462a012dcd971cfc3ebe11ffbe6519b7cca54257b785e80f4a4e73",
+      "file:size": 5374254
     },
     "tiles": {
       "href": "./stations.pmtiles",
@@ -394,8 +394,8 @@
       ],
       "title": "GHCN-Daily stations by last year of data",
       "description": "The default style, stations coloured by the last year of unflagged data, over a basemap at the full extent.",
-      "file:size": 389880,
-      "file:checksum": "1220f07de54b6ce20116e9bafe201b61bb86c574399a924895d7246075d8c0bae559"
+      "file:size": 370575,
+      "file:checksum": "1220dd4de560cb5b6a0e88ab42c84a64b98f53f7c378fcdbdd033b1461ccc6b71e0e"
     },
     "style-last-year": {
       "href": "./styles/last-year.json",

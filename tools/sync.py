@@ -117,6 +117,62 @@ def run(*args: str) -> None:
     subprocess.run([sys.executable, *args], check=True)
 
 
+def tile_sources(work: Path) -> dict:
+    """The station-file ETags the current station files have."""
+    heads = json.loads((work / "heads.json").read_text())
+    return {name: heads[name]["etag"] for name in STATION_FILES}
+
+
+def fetch_published_stats(work: Path) -> None:
+    """Replace the local stats and cached spans with the published ones.
+
+    The published listing carries them in its key-value metadata. The fresh
+    listing and heads from this run are kept.
+    """
+    import shutil
+    import urllib.request
+
+    import pyarrow.parquet as pq
+    from build_catalog import SIDECARS, public_url
+
+    tmp = work / "published-listing.parquet"
+    with urllib.request.urlopen(public_url("sync/listing.parquet"), timeout=120) as r, \
+            open(tmp, "wb") as f:
+        shutil.copyfileobj(r, f)
+    meta = pq.read_schema(tmp).metadata or {}
+    for key, name in SIDECARS.items():
+        if name != "heads.json" and key in meta:
+            (work / name).write_bytes(meta[key])
+    tmp.unlink()
+
+
+def reusable_tiles(work: Path, data: Path) -> bool:
+    """Whether the build can skip tippecanoe and keep the published tiles.
+
+    Only when the stats on hand say the tiles were built from today's
+    station files. Local stats from an older build (a maintainer's work
+    directory behind main) are replaced with the published ones first. A
+    local stations.pmtiles that is not the file the stats describe is
+    removed, so tools/upload_data.py cannot send it over the published one.
+    """
+    want = tile_sources(work)
+    stats_path = work / "stations-stats.json"
+    stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
+    if stats.get("tiles_sources") != want:
+        fetch_published_stats(work)
+        stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
+    if stats.get("tiles_sources") != want:
+        print("the published tiles were not built from the current station files; rebuilding them")
+        return False
+    local = data / "stations" / "stations.pmtiles"
+    if local.exists():
+        from build_stations import file_fields
+        if file_fields(local) != stats["files"]["stations.pmtiles"]:
+            print(f"removing {local}: it is not the published tiles")
+            local.unlink()
+    return True
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--work", type=Path, default=ROOT.parent / "noaa-ghcn-daily-work")
@@ -145,29 +201,12 @@ def main() -> None:
         github_output(changed="probe")
         return
 
-    # A clean checkout (CI) has none of the previous build's outputs. The
-    # published listing carries the stats the tiles are reused from and the
-    # cached spans; the fresh listing and heads from this run are kept.
-    stations_parquet = data / "stations" / "stations.parquet"
-    if not (work / "stations-stats.json").exists():
-        import shutil
-        import urllib.request
-
-        import pyarrow.parquet as pq
-        from build_catalog import SIDECARS, public_url
-
-        tmp = work / "published-listing.parquet"
-        with urllib.request.urlopen(public_url("sync/listing.parquet"), timeout=120) as r, \
-                open(tmp, "wb") as f:
-            shutil.copyfileobj(r, f)
-        meta = pq.read_schema(tmp).metadata or {}
-        for key, name in SIDECARS.items():
-            if name != "heads.json" and key in meta:
-                (work / name).write_bytes(meta[key])
-        tmp.unlink()
     # Tiles only when the station files changed. Skipped, the published
     # tiles stay, and the build reuses their recorded size and checksum.
     rebuild_tiles = args.force or state["fingerprints"].get("tiles") != new["tiles"]
+    if not rebuild_tiles:
+        rebuild_tiles = not reusable_tiles(work, data)
+    stations_parquet = data / "stations" / "stations.parquet"
     cmd = [str(HERE / "build_stations.py"), "--work", str(work), "--data", str(data)]
     if not rebuild_tiles:
         cmd.append("--skip-tiles")

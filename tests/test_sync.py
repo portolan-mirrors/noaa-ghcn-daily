@@ -7,7 +7,10 @@ Builds a tiny listing and heads file, and checks that:
   mark the collections they feed, and only those;
 - the upstream key pattern takes station ids with hyphens and lower case;
 - a multipart ETag gives no checksum and a single-part one a multihash;
-- the build refuses a listing taken while NOAA was rewriting a partition.
+- the sync reuses tiles only when they were built from today's station
+  files, and never leaves a stale local tiles file to be uploaded;
+- the build refuses a listing taken while NOAA was rewriting a partition,
+  and the lister refuses a data key its pattern does not parse.
 
 Run: python3 tests/test_sync.py
 """
@@ -30,7 +33,7 @@ import duckdb  # noqa: E402
 
 import sync  # noqa: E402
 import upstream  # noqa: E402
-from build_catalog import bbox_geometry, decade_of  # noqa: E402
+from build_catalog import bbox_geometry, check_listing, decade_of  # noqa: E402
 from ghcn import element_description, md5_multihash  # noqa: E402
 
 errors: list[str] = []
@@ -101,18 +104,61 @@ with tempfile.TemporaryDirectory() as tmp:
     check(fp["tiles"] == base["tiles"], "a by_station change must not rebuild the tiles")
     check("stations" in sync.changes(base, fp), "a by_station membership change updates the table")
 
-    # The build's guard: two batches in one year means NOAA is mid-rewrite.
-    mixed = OBJS + [obj(f"parquet/by_year/YEAR=2020/ELEMENT=TMIN/{new_batch}_0.snappy.parquet")]
-    rows, _ = upstream.parse(mixed)
-    upstream.write_listing(rows, work / "listing.parquet")
+    # The build's guard, called as the build calls it.
     con = duckdb.connect()
-    n = con.execute(f"""SELECT count(*) FROM (SELECT year, count(DISTINCT batch) AS b
-        FROM read_parquet('{work / "listing.parquet"}') WHERE layout = 'by_year'
-        GROUP BY 1 HAVING b > 1)""").fetchone()[0]
-    check(n == 1, "the listing exposes a year with two write batches")
+
+    def refused(objs: list[dict]) -> bool:
+        rows, _ = upstream.parse(objs)
+        upstream.write_listing(rows, work / "listing.parquet")
+        try:
+            check_listing(con, work / "listing.parquet")
+        except SystemExit:
+            return True
+        return False
+
+    check(not refused(OBJS), "the guard accepts a clean listing")
+    check(refused(OBJS + [obj(f"parquet/by_year/YEAR=2020/ELEMENT=TMIN/{new_batch}_0.snappy.parquet")]),
+          "the guard refuses a year with two write batches")
+    check(refused(OBJS + [obj(f"parquet/by_station/STATION=USW00094728/ELEMENT=PRCP/{new_batch}_0.snappy.parquet")]),
+          "the guard refuses a station with two write batches")
+    check(refused(OBJS + [obj(f"parquet/by_station/STATION=USW00094728/ELEMENT=TMAX/{BATCH}_1.snappy.parquet")]),
+          "the guard refuses a by_station file with part 1")
+
+# Reusing the tiles: stale local stats give way to the published ones, and a
+# local tiles file that is not the published one is removed before upload.
+with tempfile.TemporaryDirectory() as tmp:
+    work, data = Path(tmp), Path(tmp) / "publish"
+    (data / "stations").mkdir(parents=True)
+    (work / "heads.json").write_text(json.dumps(HEADS))
+    current = {n: HEADS[n]["etag"] for n in upstream.STATION_FILES}
+    stale = data / "stations" / "stations.pmtiles"
+    stale.write_bytes(b"old tiles")
+    published = {"tiles_sources": current,
+                 "files": {"stations.pmtiles": {"file:size": 9, "file:checksum": "1220" + "0" * 64}}}
+    (work / "stations-stats.json").write_text(json.dumps({"tiles_sources": {}, "files": {}}))
+
+    def fake_fetch(w: Path, stats=published) -> None:
+        (w / "stations-stats.json").write_text(json.dumps(stats))
+
+    real_fetch = sync.fetch_published_stats
+    sync.fetch_published_stats = fake_fetch
+    try:
+        check(sync.reusable_tiles(work, data), "published tiles built from today's files are reused")
+        check(json.loads((work / "stations-stats.json").read_text()) == published,
+              "stale local stats are replaced by the published ones")
+        check(not stale.exists(), "a local tiles file that is not the published one is removed")
+        sync.fetch_published_stats = lambda w: fake_fetch(w, dict(published, tiles_sources={}))
+        (work / "stations-stats.json").write_text("{}")
+        check(not sync.reusable_tiles(work, data), "tiles from older station files are rebuilt")
+    finally:
+        sync.fetch_published_stats = real_fetch
 
 rows, odd = upstream.parse([obj("parquet/by_year/YEAR=2020/ELEMENT=TMAX/notahex_0.snappy.parquet")])
 check(not rows and odd, "a key outside the layout is reported, not parsed")
+check(upstream.unparsed_data(odd) == odd, "an unparsed key inside a partition is data, and fails the listing")
+check(upstream.unparsed_data(["parquet/by_year/YEAR=2020/_SUCCESS", "parquet/by_year/YEAR=2020/",
+                              "parquet/readme.txt"]) == [],
+      "markers and files outside the partitions are not data")
 
 check(md5_multihash("0123456789abcdef0123456789abcdef") == "d501100123456789abcdef0123456789abcdef",
       "a single-part ETag becomes an MD5 multihash")

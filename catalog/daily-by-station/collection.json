@@ -334,8 +334,8 @@
       ],
       "title": "Stations by number of elements recorded",
       "description": "The default style of this collection: every station coloured by how many elements its record holds, over a basemap.",
-      "file:size": 377834,
-      "file:checksum": "1220ee40181c04bc33e78601e9e0e1cb7a5cfc0706c4c1dc12498ac18a9bb90eabd5"
+      "file:size": 358568,
+      "file:checksum": "122008feea612353416caa5dc450a22f326ef1f2840a9a6687edf8a4c1a4338f6d96"
     },
     "style-element-count": {
       "href": "./styles/element-count.json",
