@@ -19,27 +19,24 @@ Each partition is one STAC item; its row count is its `table:row_count`.
 
 ## Quickstart
 
-The mean July maximum temperature at Central Park, 1991 to 2020. The first
-statement finds the TMAX file in the index; the second reads it:
+The five wettest days on record at Sydney (Observatory Hill), station
+`ASN00066062`. The first statement finds its PRCP file in the index; the
+second reads it. PRCP is in tenths of mm:
 
 ```sql
-SET VARIABLE tmax_url = (
-  SELECT assets.TMAX.href
-  FROM read_parquet('https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-station/index/network=W/items.parquet')
-  WHERE id = 'USW00094728');
-SELECT round(avg(DATA_VALUE) / 10, 1) AS mean_july_tmax_c, count(*) AS days
-FROM read_parquet(getvariable('tmax_url'))
-WHERE DATE BETWEEN '19910101' AND '20201231' AND substr(DATE, 5, 2) = '07' AND Q_FLAG IS NULL;
+SET VARIABLE prcp_url = (
+  SELECT assets.PRCP.href
+  FROM read_parquet('https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-station/index/network=N/items.parquet')
+  WHERE id = 'ASN00066062');
+SELECT strptime(DATE, '%Y%m%d')::DATE AS day, DATA_VALUE / 10 AS prcp_mm
+FROM read_parquet(getvariable('prcp_url'))
+WHERE Q_FLAG IS NULL
+ORDER BY DATA_VALUE DESC LIMIT 5;
 ```
 
-It returned 29.5 °C over 930 days when tested: every July day of the 30
-years has a value that passed NOAA's checks.
-<!-- claim-check: the Central Park July mean is near 29.5 C over 930 days
-SELECT m FROM (SELECT avg(DATA_VALUE) / 10 AS m, count(*) AS n
-  FROM read_parquet('s3://noaa-ghcn-pds/parquet/by_station/STATION=USW00094728/ELEMENT=TMAX/*.parquet')
-  WHERE DATE BETWEEN '19910101' AND '20201231' AND substr(DATE, 5, 2) = '07' AND Q_FLAG IS NULL)
-WHERE m NOT BETWEEN 29.0 AND 30.0 OR n <> 930
--->
+The [root README](../README.md#quickstart) has the same pattern for a
+30-year July mean, and the [agent guide](AGENTS.md) reads several elements
+at once.
 
 ## Schema
 

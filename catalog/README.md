@@ -7,9 +7,7 @@ The [Global Historical Climatology Network - Daily](https://www.ncei.noaa.gov/pr
 stations. NOAA's National Centers for Environmental Information (NCEI) merge
 records from national weather services, volunteer networks and historical
 archives, run one suite of quality checks over them, and update the archive
-as new reports arrive. It is the station record people use to check gridded
-climate products and to compute local climate normals. The record starts in
-1763. According to the [AWS registry entry](https://registry.opendata.aws/noaa-ghcn/),
+as new reports arrive. The record starts in 1763. According to the [AWS registry entry](https://registry.opendata.aws/noaa-ghcn/),
 about two thirds of the stations measure precipitation only.
 <!-- claim-check: precipitation-only share is near two thirds
 SELECT share FROM (SELECT avg(CASE WHEN has_temperature THEN 0 ELSE 1 END) AS share
@@ -51,8 +49,35 @@ WHERE DATE BETWEEN '19910101' AND '20201231'
   AND Q_FLAG IS NULL;
 ```
 
-This returned 29.5 °C over 930 days when it was tested. TMAX is stored in
-tenths of degrees C, so the query divides by 10.
+This returned 29.5 °C over 930 days when it was tested: every July day of
+the 30 years has a value that passed NOAA's checks. TMAX is stored in tenths
+of degrees C, so the query divides by 10.
+<!-- claim-check: the Central Park July mean is near 29.5 C over 930 days
+SELECT m FROM (SELECT avg(DATA_VALUE) / 10 AS m, count(*) AS n
+  FROM read_parquet('s3://noaa-ghcn-pds/parquet/by_station/STATION=USW00094728/ELEMENT=TMAX/*.parquet')
+  WHERE DATE BETWEEN '19910101' AND '20201231' AND substr(DATE, 5, 2) = '07' AND Q_FLAG IS NULL)
+WHERE m NOT BETWEEN 29.0 AND 30.0 OR n <> 930
+-->
+
+## What it is for, and what it is not
+
+NCEI's [metadata record](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00861/xml) says GHCN-Daily "was developed to
+meet the needs of climate analysis and monitoring studies that require data
+at a sub-monthly time resolution (e.g., assessments of the frequency of heavy
+rainfall, heat wave duration, etc.)".
+
+The same record sets the limit: "GHCNd data have not been homogenized to
+account for the potential artifacts associated with the various reporting
+practices at stations", and the stations "were not managed to meet the
+desired standards for climate monitoring". A station move, a new instrument
+or a change of observing time can shift a series without any flag. Do not
+read a trend straight off one station's raw record: check it against
+neighbouring stations, or use a homogenized product. The quality flags catch
+bad values, not such shifts.
+
+Coverage follows national networks, not climate. The station table shows
+where the stations are and how long each record runs; check it before you
+treat an area as well observed.
 
 ## License and citation
 
