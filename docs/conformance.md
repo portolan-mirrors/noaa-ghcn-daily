@@ -48,11 +48,14 @@ neither.
 `portolan check catalog --no-data` and `--data-scope local` both conform.
 `portolan check catalog` with the default data scope reads NOAA's Parquet
 over HTTPS and reports PTL-DAT-014 for partition files whose schemas differ.
-They differ only in type: where a flag column (`M_FLAG`, `Q_FLAG`, `S_FLAG`,
-`OBS_TIME`) has no values in a file, NOAA's writer types it `null`, and
-elsewhere it is `string`. Readers such as DuckDB and pyarrow unify the two,
-so every query in the docs reads across both. This catalog does not rewrite
-NOAA's files, so the finding stays until NOAA writes the flag columns as
-strings everywhere, or the rule treats a null-typed column as compatible.
-The data pass also reads every one of the 14,182 by_year files, so do not
-run it as a routine gate.
+They differ only in type:
+where a flag column (`M_FLAG`, `Q_FLAG`, `S_FLAG`, `OBS_TIME`) has no values
+in a file, NOAA's writer types it `null`, and elsewhere it is `string`. Every
+documented DuckDB query reads across both: DuckDB unifies the types, with
+`union_by_name = true` where a query reads several elements. A pyarrow
+dataset takes its schema from the first file by default, so give it the
+schema, for example from `pyarrow.unify_schemas`. This catalog does not
+rewrite NOAA's files, so the finding stays until NOAA writes the flag columns
+as strings everywhere, or the rule treats a null-typed column as compatible.
+The data pass also reads every by_year file (`partition:file_count` in the
+daily-by-year collection), so do not run it as a routine gate.

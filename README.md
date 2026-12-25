@@ -55,22 +55,51 @@ live files each day.
 
 ## Rebuild by hand
 
+Prerequisites: a virtual environment with the pinned tools and validators,
+`tippecanoe` 2.82.0 and `gpio` (geoparquet-io 1.8.0) on PATH, and a
+Source Cooperative CLI login behind the `source-coop-proxy` profile that
+`catalog.publish.yaml` names (see AGENTS.md, Publishing).
+
 ```bash
 uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python -r requirements.txt
-# also on PATH: tippecanoe 2.82.0 and gpio (geoparquet-io 1.8.0)
-env -u AWS_PROFILE .venv/bin/python tools/sync.py            # list, rebuild what changed
-.venv/bin/python tools/render_thumbnail.py ../noaa-ghcn-daily-work/publish --port 13601  # chiitiler running
-.venv/bin/python tools/build_catalog.py                      # refresh thumbnail checksums
-python3 tests/run_all.py
-eval "$(~/.cargo/bin/source-coop creds --format env)"
-env -u AWS_PROFILE .venv/bin/python tools/upload_data.py --confirm
-env -u AWS_PROFILE .venv/bin/python tools/publish.py --confirm
+uv pip install --python .venv/bin/python -r requirements.txt 'rashid>=0.5.2,<0.6.0'
+npm install --global stac-node-validator@2.0.0
 ```
 
-`tools/build_catalog.py --from-published` rebuilds the git-ignored item tree
-from the published listing and station table, with no NOAA listing. CI does
-that to check the tracked JSON.
+### A sync, as CI runs it
+
+```bash
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID .venv/bin/python tools/sync.py
+PATH=$PWD/.venv/bin:$PATH GHCN_QUERY_LOCAL=1 python tests/run_all.py
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID .venv/bin/python tools/upload_data.py --confirm
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID .venv/bin/python tools/publish.py --confirm
+```
+
+Then commit `tools/upstream.json`, `catalog/catalog.json` and
+`catalog/*/collection.json` to main, as the sync's commit job does: CI
+rebuilds from the published listing and fails on any difference from git.
+
+`tools/sync.py` stops after the listing when nothing changed since the
+committed `tools/upstream.json`, and then there is nothing to publish. With
+`--force` it rebuilds everything, the tiles included, and restamps `updated`
+on every collection. `GHCN_QUERY_LOCAL=1` points the documented queries at the
+staging tree, so the gate tests the files about to be uploaded.
+
+### Thumbnails
+
+Optional, when the station list has changed a lot. Start from the published
+state, so no NOAA listing or tippecanoe run is needed:
+
+```bash
+.venv/bin/python tools/build_catalog.py --from-published
+curl -sSf -o ../noaa-ghcn-daily-work/publish/stations/stations.pmtiles \
+  https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/stations/stations.pmtiles
+# with chiitiler 2.x serving on port 13601
+.venv/bin/python tools/render_thumbnail.py ../noaa-ghcn-daily-work/publish --port 13601
+.venv/bin/python tools/build_catalog.py        # records the new thumbnail sizes and checksums
+```
+
+Then run the gates, publish and commit as above.
 
 ## Layout
 

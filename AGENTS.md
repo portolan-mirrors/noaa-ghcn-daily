@@ -57,20 +57,26 @@ NOAA rewrite. `tools/upstream.json` is the sync state (fingerprints and the
 CI publishes with the org-wide OIDC role: `.github/workflows/sync.yml`
 (daily, when the bucket listing changed) and `.github/workflows/publish.yml`
 (on a push to main that changes the catalog). To publish by hand from a
-machine with the Source Cooperative CLI login:
+machine with the Source Cooperative CLI login, through the
+`source-coop-proxy` profile that `catalog.publish.yaml` names (its
+`credential_process` runs `source-coop creds`). Do not export the CLI's
+credentials into the environment: `tools/publish.py` then drops the profile,
+and with it the proxy endpoint, and the upload goes to AWS S3 and fails.
 
 ```bash
-eval "$(~/.cargo/bin/source-coop creds --format env)"
-env -u AWS_PROFILE .venv/bin/python tools/upload_data.py --confirm
-env -u AWS_PROFILE .venv/bin/python tools/publish.py --confirm
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID .venv/bin/python tools/upload_data.py --confirm
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID .venv/bin/python tools/publish.py --confirm
 ```
 
-Upload data before metadata. Neither script deletes. This repository does not
-use `portolan push`.
+Upload data before metadata, then commit `tools/upstream.json`,
+`catalog/catalog.json` and `catalog/*/collection.json`: CI rebuilds from the
+published listing and fails on any difference from git. Neither script
+deletes. This repository does not use `portolan push`.
 
 ### Gates
 
-`python3 tests/run_all.py`. Every claim in a `catalog/**/AGENTS.md` is quoted
+`PATH=$PWD/.venv/bin:$PATH GHCN_QUERY_LOCAL=1 python tests/run_all.py`
+before a publish (rashid and stac-node-validator on PATH). Every claim in a `catalog/**/AGENTS.md` is quoted
 from NOAA's documentation or measured, and every SQL fence and claim check is
 run by `tests/test_queries.py` (locally with `GHCN_QUERY_LOCAL=1` against the
 staging tree, in CI against the bucket). Do not write data-derived counts in
