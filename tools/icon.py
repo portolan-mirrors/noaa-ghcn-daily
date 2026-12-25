@@ -4,7 +4,10 @@
 No NOAA logo: NOAA's terms on the Registry of Open Data on AWS bar implying
 endorsement. stac-js rejects SVG icons, hence PNG.
 
-    python3 tools/icon.py
+    uv run --no-project --with pillow==12.1.0 python tools/icon.py
+
+Pillow is not in requirements.txt: only this one-off script needs it, and
+the output is byte-identical with that version.
 """
 from pathlib import Path
 

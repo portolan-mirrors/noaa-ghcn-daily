@@ -61,6 +61,13 @@ def frame(w: float, s: float, e: float, n: float, target=1.5, margin=0.05, max_c
     x0, x1, y0, y1 = mx(w), mx(e), my(s), my(n)
     dx, dy = (x1 - x0) * margin, (y1 - y0) * margin
     x0, x1, y0, y1 = x0 - dx, x1 + dx, y0 - dy, y1 + dy
+    # A margin cannot take a frame past the world: clamp before the shape is
+    # set, or the short axis grows to match a width no image can show.
+    half = math.pi * R
+    if x1 - x0 > 2 * half:
+        x0, x1 = -half, half
+    if y1 - y0 > 2 * half:
+        y0, y1 = -half, half
     width, height = x1 - x0, y1 - y0
     if width / height < target:
         pad = (min(height * target, width * max_context) - width) / 2
@@ -70,7 +77,6 @@ def frame(w: float, s: float, e: float, n: float, target=1.5, margin=0.05, max_c
         y0, y1 = y0 - pad, y1 + pad
     # As frame.py does: shift a frame that crosses the world edge back
     # inside, keeping its shape; only one wider than the world is clamped.
-    half = math.pi * R
     for lo, hi, axis in ((x0, x1, "x"), (y0, y1, "y")):
         if hi - lo > 2 * half:
             lo, hi = -half, half
@@ -137,7 +143,8 @@ def main() -> int:
     ap.add_argument("collections", nargs="*", default=list(COLLECTIONS))
     ap.add_argument("--port", type=int, default=13601)
     ap.add_argument("--size", type=int, default=1024)
-    a = ap.parse_args()
+    # Intermixed, so `<data_dir> --port N stations` works as the usage says.
+    a = ap.parse_intermixed_args()
     pmtiles = (a.data_dir / "stations" / "stations.pmtiles").resolve()
     ok = [render(a.port, a.size, CATALOG / c, pmtiles) for c in a.collections]
     return 0 if all(ok) else 1

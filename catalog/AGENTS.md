@@ -74,8 +74,10 @@ WHERE DATA_VALUE = -9999 HAVING count(*) > 0
 
 ## Recipes
 
-DuckDB 1.1 or later with `httpfs`. A query on `s3://noaa-ghcn-pds` needs
-`SET s3_region = 'us-east-1'` and no credentials.
+Tested with DuckDB 2.0.1 and its `httpfs` and `spatial` extensions. The
+spatial recipe sets `geometry_always_xy`, which older releases do not have.
+A query on `s3://noaa-ghcn-pds` needs `SET s3_region = 'us-east-1'` and no
+credentials.
 
 Stations near a point that recorded TMAX through the whole 1991 to 2020
 normals period, nearest first:

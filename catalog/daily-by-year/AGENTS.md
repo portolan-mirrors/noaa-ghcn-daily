@@ -42,8 +42,12 @@ ETag is not an MD5.
 From [readme.txt](https://noaa-ghcn-pds.s3.amazonaws.com/readme.txt) section III. A null flag is NOAA's blank.
 
 - `M_FLAG`: `A` to `G` precipitation totals from 6-, 12- or 24-hour reports
-  (`B` two 12-hour totals, `D` four six-hour totals), `H` highest or lowest
-  hourly temperature or average of hourly values, `I` no precipitation
+  (`B` two 12-hour totals, `D` four six-hour totals). `H` has two meanings.
+  On TMAX, TMIN or TAVG it is the highest or lowest hourly temperature or the
+  average of hourly values. On PRCP the station reported 0, or the amount
+  could not be calculated, but precipitation was noted in the present weather
+  observations, so a trace or more may have fallen: do not count an `H` zero
+  as a dry day. `I` no precipitation
   reported and none observed, `K` converted from knots, `L` temperature
   lagged against the observation hour, `O` converted from oktas, `P`
   missing presumed zero, `T` trace, `W` converted from 16-point WBAN wind code.
