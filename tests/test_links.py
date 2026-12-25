@@ -24,6 +24,22 @@ from publish import load_config  # noqa: E402
 
 config = load_config()
 BASE = ROOT / config["publish_dir"]
+# Data files are staged outside catalog/, in data_dir, at the paths they are
+# published under. A data href resolves if it exists in either tree.
+DATA = (ROOT / config["data_dir"]).resolve() if config.get("data_dir") else None
+
+
+def resolves(doc_path: Path, href: str) -> bool:
+    target = (doc_path.parent / href).resolve()
+    if target.exists():
+        return True
+    if DATA is None:
+        return False
+    try:
+        rel = target.relative_to(BASE.resolve())
+    except ValueError:
+        return False
+    return (DATA / rel).exists()
 
 errors: list[str] = []
 skipped = 0
@@ -78,7 +94,7 @@ for path in documents:
         if not href or is_remote(href):
             continue
         checked += 1
-        if not (path.parent / href).resolve().exists():
+        if not resolves(path, href):
             errors.append(
                 f"{rel_path}: rel:{link.get('rel')} -> {href} does not exist"
             )
@@ -91,7 +107,7 @@ for path in documents:
             skipped += 1
             continue
         checked += 1
-        if not (path.parent / href).resolve().exists():
+        if not resolves(path, href):
             errors.append(f"{rel_path}: asset {key} -> {href} does not exist")
 
 if skipped:
