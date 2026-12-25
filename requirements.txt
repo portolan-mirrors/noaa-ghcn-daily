@@ -1,0 +1,4 @@
+duckdb==2.0.1
+pyarrow==27.0.0
+boto3==1.45.8
+stac-geoparquet==0.9.1
