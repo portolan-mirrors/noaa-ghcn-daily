@@ -12,12 +12,13 @@ name: Publish
 # that git has not committed (rerun the sync's commit job), or a generator
 # change whose output was not committed.
 
+# Every push to main runs it (no path filter), so when main moves on, the
+# newer commit's own run publishes it. Sync commits are pushed with the
+# workflow token and start no run, but the sync has published them itself.
+
 on:
   push:
     branches: [main]
-    paths:
-      - "catalog/**"
-      - "tools/**"
   workflow_dispatch:
 
 permissions:
@@ -98,7 +99,24 @@ jobs:
           python tools/upload_data.py --confirm
           python tools/publish.py --confirm
 
+  # Without the publishing role: the recipes must work for an anonymous
+  # reader, and DuckDB would sign s3:// reads with any AWS_* credentials.
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
       - name: Run the documented queries against the publication
         env:
           GHCN_QUERY_REMOTE: "1"
-        run: python tests/test_queries.py
+        run: |
+          python -m pip install --quiet -r requirements.txt
+          python tests/test_queries.py

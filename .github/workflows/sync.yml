@@ -173,23 +173,45 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The tip of main, not the commit that started the run: main may have
+      # moved while the rebuild ran, and a rerun of this job must still land.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: synced-state
+          path: ${{ runner.temp }}/synced-state
 
+      # A rejected push means main moved again: rebase and retry. A rebase
+      # conflict means someone edited the same generated file meanwhile;
+      # stop rather than overwrite it, and let the next sync regenerate.
       - name: Commit what was published
         env:
           RUN_ID: ${{ github.run_id }}
+          STATE: ${{ runner.temp }}/synced-state
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The state was built from the run's commit. If main has changed
+          # one of these files since, copying over it would undo that change.
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- catalog/catalog.json 'catalog/*/collection.json' tools/upstream.json; then
+            echo "main changed the generated files since $GITHUB_SHA; the next sync regenerates them"
+            exit 1
+          fi
+          cp -r "$STATE"/. .
           git add catalog/catalog.json catalog/*/collection.json tools/upstream.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "chore(sync): update from the NOAA bucket listing (run $RUN_ID)"
-          git push
+          git commit -q -m "chore(sync): update from the NOAA bucket listing (run $RUN_ID)"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch -q origin main
+            git rebase origin/main || { git rebase --abort; echo "conflict with a newer commit on main"; exit 1; }
+          done
+          exit 1
 
   verify:
     needs: commit
