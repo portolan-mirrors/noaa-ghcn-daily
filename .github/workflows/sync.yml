@@ -172,6 +172,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write
     steps:
       # The tip of main, not the commit that started the run: main may have
       # moved while the rebuild ran, and a rerun of this job must still land.
@@ -192,6 +193,8 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           STATE: ${{ runner.temp }}/synced-state
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -206,12 +209,19 @@ jobs:
           git add catalog/catalog.json catalog/*/collection.json tools/upstream.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -q -m "chore(sync): update from the NOAA bucket listing (run $RUN_ID)"
+          pushed=false
           for attempt in 1 2 3; do
-            if git push origin HEAD:main; then exit 0; fi
+            if git push origin HEAD:main; then pushed=true; break; fi
             git fetch -q origin main
             git rebase origin/main || { git rebase --abort; echo "conflict with a newer commit on main"; exit 1; }
           done
-          exit 1
+          if [ "$pushed" != true ]; then exit 1; fi
+          # On a main that moved during the sync, the new tip also carries
+          # commits the sync did not publish, and a push with the workflow
+          # token starts no run: publish it explicitly.
+          if [ "$(git rev-parse HEAD^)" != "$GITHUB_SHA" ]; then
+            gh workflow run publish.yml --ref main --repo "$REPO"
+          fi
 
   verify:
     needs: commit

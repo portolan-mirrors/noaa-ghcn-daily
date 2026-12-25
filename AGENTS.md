@@ -56,7 +56,7 @@ NOAA rewrite. `tools/upstream.json` is the sync state (fingerprints and the
 
 CI publishes with the org-wide OIDC role: `.github/workflows/sync.yml`
 (daily, when the bucket listing changed) and `.github/workflows/publish.yml`
-(on a push to main that changes the catalog). To publish by hand from a
+(on every push to main, uploading only changed files). To publish by hand from a
 machine with the Source Cooperative CLI login, through the
 `source-coop-proxy` profile that `catalog.publish.yaml` names (its
 `credential_process` runs `source-coop creds`). Do not export the CLI's
