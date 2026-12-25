@@ -96,7 +96,7 @@
       ]
     }
   },
-  "updated": "2026-12-25T04:23:12Z",
+  "updated": "2026-12-25T05:22:21Z",
   "ghcnd:source_updated": "2026-12-11T12:18:13Z",
   "table:row_count": 133041,
   "table:primary_geometry": "geometry",
@@ -383,8 +383,8 @@
       ],
       "title": "Station point tiles (PMTiles)",
       "description": "Layer `stations`, zooms 0 to 8, with id, name, country, network_code, elevation_m, first_year, last_year, record_years, element_count and has_temperature.",
-      "file:checksum": "1220e3c44a0985fa876dfbb7ed66db22acc70b9b829c3396307f5fbed6cb068db321",
-      "file:size": 26421101
+      "file:checksum": "12202aaf92ff51e180c0b64d35288fdd73ff45060d2ea4e91f45ba1b7feaa2d9fd26",
+      "file:size": 26421107
     },
     "thumbnail": {
       "href": "./thumbnail.png",
