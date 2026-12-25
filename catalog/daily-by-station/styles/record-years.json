@@ -1,8 +1,8 @@
 {
   "version": 8,
-  "name": "GHCN-Daily stations: years in each station's files",
+  "name": "GHCN-Daily stations: length of record",
   "metadata": {
-    "description": "Stations coloured by `record_years`, the span from first to last year of unflagged data: pale teal under 10 years, then 10 to 29, 30 to 99, and dark teal for 100 years or more; grey where the inventory has no span."
+    "description": "Stations coloured by `record_years`, the span from first to last year of unflagged data in ghcnd-inventory.txt (gaps are not subtracted): pale teal under 10 years, then 10 to 29, 30 to 99, and dark teal for 100 years or more; grey where the inventory has no span."
   },
   "sources": {
     "stations": {

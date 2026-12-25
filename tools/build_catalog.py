@@ -831,9 +831,10 @@ def daily_by_station_collection(inp: Inputs, meta: dict, n_files: int) -> dict:
                 ("element-count", "Elements per station",
                  "Stations coloured by `element_count`: one to three elements (mostly "
                  "precipitation and snow) against the wide suite of a first-order station.", True),
-                ("record-years", "Years in each station's files",
-                 "Stations coloured by `record_years`: how many years a station's by_station "
-                 "files span, from under a decade to more than a century.", False),
+                ("record-years", "Length of record",
+                 "Stations coloured by `record_years`, the span from first to last year of "
+                 "unflagged data in ghcnd-inventory.txt, from under a decade to more than a "
+                 "century; gaps are not subtracted.", False),
             ]),
             "readme-by-station": upstream_txt_asset(
                 "readme-by_station.txt", inp.heads["readme-by_station.txt"],

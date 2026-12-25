@@ -355,10 +355,10 @@
       "roles": [
         "style"
       ],
-      "title": "Years in each station's files",
-      "description": "Stations coloured by `record_years`: how many years a station's by_station files span, from under a decade to more than a century.",
-      "file:size": 1573,
-      "file:checksum": "12202ac6f32f8a477388c79833b4af687b92f1d5d2101d77595722cb35b1998bdc8d"
+      "title": "Length of record",
+      "description": "Stations coloured by `record_years`, the span from first to last year of unflagged data in ghcnd-inventory.txt, from under a decade to more than a century; gaps are not subtracted.",
+      "file:size": 1609,
+      "file:checksum": "1220d8f457ea5b581ae6fc1fbf3ff3c9b4ac0acc2f4c9fe555fee647e5586fed8911"
     },
     "readme-by-station": {
       "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme-by_station.txt",
