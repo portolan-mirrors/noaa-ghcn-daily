@@ -3,9 +3,10 @@
 `stations.parquet` is GeoParquet 1.1 with a `bbox` covering column, sorted
 on a Hilbert curve, in OGC:CRS84 (longitude, latitude in degrees). Distances
 need a spherical function such as `ST_Distance_Sphere`, which returns metres.
-DuckDB's spatial functions read a point as latitude, longitude unless the
-session says otherwise, so run `SET geometry_always_xy = true` first, or the
-distances come out wrong without an error.
+Run `SET geometry_always_xy = true` first. Without it DuckDB 2.0.1 refuses
+`ST_Distance_Sphere` with an error that it is sensitive to axis order (tested).
+Older releases instead read the points as latitude, longitude and return
+wrong distances without an error, as DuckDB's message says.
 
 ## Join to the daily records
 

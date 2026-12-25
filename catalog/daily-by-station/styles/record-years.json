@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: years in each station's files",
+  "metadata": {
+    "description": "Stations coloured by `record_years`, the span from first to last year of unflagged data: pale teal under 10 years, then 10 to 29, 30 to 99, and dark teal for 100 years or more; grey where the inventory has no span."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../../stations/stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "coalesce",
+            [
+              "get",
+              "record_years"
+            ],
+            0
+          ],
+          "#d9d9d9",
+          1,
+          "#ccece6",
+          10,
+          "#66c2a4",
+          30,
+          "#238b45",
+          100,
+          "#00441b"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

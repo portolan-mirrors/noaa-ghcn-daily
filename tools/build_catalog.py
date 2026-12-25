@@ -432,12 +432,12 @@ def year_item(inp: Inputs, year: int, rows: list[tuple]) -> dict:
     }
 
 
-def decade_catalog(decade: str, years: list[int], files: dict[int, int]) -> dict:
+def decade_catalog(decade: str, years: list[int], files: dict[int, int], updated: str) -> dict:
     title = f"GHCN-Daily records by year, {decade}"
     rel = f"daily-by-year/{decade}/catalog.json"
     return {
         "type": "Catalog", "stac_version": STAC, "stac_extensions": [PORTOLAN],
-        "id": f"daily-by-year-{decade}", "title": title,
+        "id": f"daily-by-year-{decade}", "title": title, "updated": updated,
         "description": (f"The year partitions of GHCN-Daily for the {decade}: one item per year, "
                         "each linking that year's Parquet files where NOAA publishes them. See "
                         "the [collection agent guide](../AGENTS.md) for queries."),
@@ -764,6 +764,9 @@ def daily_by_year_collection(inp: Inputs, decades: dict[str, list[int]], year_it
                 ("first-year", "First year of data",
                  "Stations from the stations collection's tiles, coloured by `first_year`: where "
                  "the by-year partitions reach back to.", True),
+                ("still-reporting", "Reporting in recent years",
+                 "Stations coloured by `last_year`: which stations appear in the newest year "
+                 "partitions, against those that stopped reporting decades ago.", False),
             ]),
             "readme-by-year": upstream_txt_asset(
                 "readme-by_year.txt", inp.heads["readme-by_year.txt"], "readme-by_year.txt (NOAA)",
@@ -828,6 +831,9 @@ def daily_by_station_collection(inp: Inputs, meta: dict, n_files: int) -> dict:
                 ("element-count", "Elements per station",
                  "Stations coloured by `element_count`: one to three elements (mostly "
                  "precipitation and snow) against the wide suite of a first-order station.", True),
+                ("record-years", "Years in each station's files",
+                 "Stations coloured by `record_years`: how many years a station's by_station "
+                 "files span, from under a decade to more than a century.", False),
             ]),
             "readme-by-station": upstream_txt_asset(
                 "readme-by_station.txt", inp.heads["readme-by_station.txt"],
@@ -894,7 +900,8 @@ def build(work: Path, data: Path) -> None:
         files[year] = len(rows)
         sizes[year] = sum(r[3] for r in rows)
     for dec, years in decades.items():
-        write_json(out / dec / "catalog.json", decade_catalog(dec, years, files))
+        write_json(out / dec / "catalog.json", decade_catalog(dec, years, files,
+                                                                inp.state["updated"]["daily-by-year"]))
         readme, agents = decade_docs(dec, years, files, sizes)
         write_text(out / dec / "README.md", readme)
         write_text(out / dec / "AGENTS.md", agents)

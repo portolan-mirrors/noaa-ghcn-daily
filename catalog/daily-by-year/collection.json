@@ -463,6 +463,17 @@
       "file:size": 1573,
       "file:checksum": "12203111461a3af06d79d8fc39c0acee290c02bed6f79e7f2f0df7672f997fc96a39"
     },
+    "style-still-reporting": {
+      "href": "./styles/still-reporting.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Reporting in recent years",
+      "description": "Stations coloured by `last_year`: which stations appear in the newest year partitions, against those that stopped reporting decades ago.",
+      "file:size": 1546,
+      "file:checksum": "12201b712bd9a0444dd4182b522cc604a024af84c544d6783e61eb9c53f89287f0de"
+    },
     "readme-by-year": {
       "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme-by_year.txt",
       "type": "text/plain",

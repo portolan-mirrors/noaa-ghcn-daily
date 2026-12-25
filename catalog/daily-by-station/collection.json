@@ -349,6 +349,17 @@
       "file:size": 1629,
       "file:checksum": "1220c03ebfc35a90b30e18d36edde49e0600b8ea03c3bff2cfb609c66dbdcdd51220"
     },
+    "style-record-years": {
+      "href": "./styles/record-years.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Years in each station's files",
+      "description": "Stations coloured by `record_years`: how many years a station's by_station files span, from under a decade to more than a century.",
+      "file:size": 1573,
+      "file:checksum": "12202ac6f32f8a477388c79833b4af687b92f1d5d2101d77595722cb35b1998bdc8d"
+    },
     "readme-by-station": {
       "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme-by_station.txt",
       "type": "text/plain",
