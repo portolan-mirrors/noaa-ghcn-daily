@@ -1,0 +1,236 @@
+name: Sync
+
+# Keeps the mirror in step with s3://noaa-ghcn-pds. See "How this mirror
+# stays current" in README.md and the docstring of tools/sync.py.
+#
+# probe:   lists the bucket (about 820 LIST requests, no data bytes) and
+#          compares fingerprints with tools/upstream.json. Ends here when
+#          nothing changed.
+# rebuild: rebuilds from the listing, gates the result, uploads the changed
+#          data files and then the changed metadata.
+# commit:  a separate job with contents: write and no cloud credentials
+#          commits tools/upstream.json and the tracked collection JSON.
+# verify:  runs the documented queries against the bucket.
+# report:  opens or comments on one issue when a run fails.
+
+on:
+  schedule:
+    # Daily. NOAA appends to GHCN-Daily every day and NODD rewrites the
+    # Parquet partitions under new file names, so a daily sync keeps the
+    # indexed URLs at most a day behind.
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild and restamp every collection even if nothing changed"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Report what changed and stop before building"
+        type: boolean
+        default: false
+
+concurrency:
+  group: catalog-write
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      changed: ${{ steps.probe.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the probe's tools
+        run: python -m pip install --quiet -r requirements.txt
+
+      - name: List the bucket and compare fingerprints
+        id: probe
+        env:
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ "$FORCE" = "true" ]; then echo "changed=probe" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 tools/sync.py --probe-only
+
+      # GitHub disables a schedule after 60 days with no repository activity.
+      # Re-enabling the workflow keeps it alive even when nothing changes.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow enable sync.yml --repo "$REPO"
+
+  rebuild:
+    needs: probe
+    if: needs.probe.outputs.changed == 'probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Install the build tools
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet -r requirements.txt 'rashid>=0.5.2,<0.6.0' uv
+          uv tool install --python 3.12 geoparquet-io==1.8.0
+          npm install --global stac-node-validator@2.0.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential libsqlite3-dev zlib1g-dev
+          # tippecanoe v2.82.0 (the version the published tiles were made
+          # with) has no tag upstream; pin its commit.
+          git clone -q https://github.com/felt/tippecanoe /tmp/tippecanoe
+          git -C /tmp/tippecanoe checkout -q a888304b19cf1ed144341a8218a9421f47248d4e
+          grep -q '"v2.82.0"' /tmp/tippecanoe/version.hpp
+          make -C /tmp/tippecanoe -j4 tippecanoe && sudo cp /tmp/tippecanoe/tippecanoe /usr/local/bin/
+
+      - name: Rebuild what changed
+        id: sync
+        env:
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 tools/sync.py "${args[@]}"
+
+      - name: Gate the rebuilt tree
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          CI_LIGHT: "1"
+        run: python3 tests/run_all.py
+
+      # Thumbnails are not re-rendered here: they show station locations,
+      # which change little. Re-render by hand when the station list changes
+      # a lot (README.md, "Rebuild by hand").
+      - name: Point the publisher at the bucket behind Source Cooperative
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          sed -i 's#^write_prefix: .*#write_prefix: s3://us-west-2.opendata.source.coop/portolan-mirrors/noaa-ghcn-daily#' catalog.publish.yaml
+          sed -i '/^profile:/d' catalog.publish.yaml
+
+      - name: Assume the Source Cooperative write role
+        if: steps.sync.outputs.changed == 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: arn:aws:iam::939788573396:role/source-coop-portolan-mirrors
+          role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          aws-region: us-west-2
+
+      # Data first, metadata last, so no published JSON points at a file the
+      # bucket does not hold yet. Both skip unchanged files.
+      - name: Upload the changed data, then the metadata
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          python3 tools/upload_data.py --confirm
+          python3 tools/publish.py --confirm
+
+      - name: Keep the tracked state for the commit job
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: synced-state
+          path: |
+            catalog/catalog.json
+            catalog/*/collection.json
+            tools/upstream.json
+
+  commit:
+    needs: rebuild
+    if: needs.rebuild.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: synced-state
+
+      - name: Commit what was published
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog/catalog.json catalog/*/collection.json tools/upstream.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(sync): update from the NOAA bucket listing (run $RUN_ID)"
+          git push
+
+  verify:
+    needs: commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Run the documented queries against the bucket
+        env:
+          GHCN_QUERY_REMOTE: "1"
+        run: |
+          python -m pip install --quiet -r requirements.txt
+          python3 tests/test_queries.py
+
+  report:
+    needs: [probe, rebuild, commit, verify]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the sync failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          n=$(gh issue list --repo "$REPO" --state open --label sync-failure \
+                --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --repo "$REPO" --body "Failed again: $RUN"
+          else
+            gh label create sync-failure --repo "$REPO" --force --color B60205
+            gh issue create --repo "$REPO" --label sync-failure \
+              --title "Sync failed" --body "The daily sync failed: $RUN"
+          fi
