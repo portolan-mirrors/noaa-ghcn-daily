@@ -1,0 +1,478 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/incubating/partition/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "daily-by-year",
+  "title": "GHCN-Daily records by year",
+  "description": "The GHCN-Daily daily records as NOAA publishes them in Parquet, one Hive partition per year and element, linked in place in s3://noaa-ghcn-pds. Each item is one year and links every file of that year with its size and MD5. Query all of it with the glob `s3://noaa-ghcn-pds/parquet/by_year/YEAR=*/ELEMENT=*/*.parquet`. Values are integers in the element's unit, such as tenths of degrees C for TMAX and tenths of mm for PRCP, with NOAA's measurement, quality and source flags. Join `ID` to the [stations](../stations/collection.json) collection for locations. Read [AGENTS.md](AGENTS.md) for the element codes and tested queries.",
+  "license": "CC0-1.0",
+  "keywords": [
+    "weather stations",
+    "climate",
+    "daily observations",
+    "temperature",
+    "precipitation",
+    "snow",
+    "GHCN-Daily",
+    "NOAA",
+    "NCEI"
+  ],
+  "providers": [
+    {
+      "name": "NOAA National Centers for Environmental Information (NCEI)",
+      "roles": [
+        "producer",
+        "processor",
+        "licensor"
+      ],
+      "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "description": "Compiles GHCN-Daily from its sources, runs the quality assurance checks, and publishes the station files and the daily records."
+    },
+    {
+      "name": "NOAA Open Data Dissemination (NODD) Program",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://registry.opendata.aws/noaa-ghcn/",
+      "description": "Converts the records to the Hive-partitioned Parquet in s3://noaa-ghcn-pds and keeps them in step with NCEI's updates."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this catalog: the station table and tiles, the partition indexes, the STAC metadata and the documentation. It hosts none of the daily records."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "attribution": "Menne, M.J., et al. (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -179.9947,
+          -90.0,
+          179.7414,
+          83.65
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "1763-01-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T04:23:12Z",
+  "ghcnd:source_updated": "2026-12-22T02:37:18Z",
+  "partition:scheme": "hive",
+  "partition:strategy": "temporal",
+  "partition:keys": [
+    {
+      "name": "YEAR",
+      "type": "int32",
+      "description": "Calendar year of the observations."
+    },
+    {
+      "name": "ELEMENT",
+      "type": "string",
+      "description": "Element code, such as TMAX or PRCP."
+    }
+  ],
+  "partition:file_count": 14182,
+  "partition:glob": "s3://noaa-ghcn-pds/parquet/by_year/YEAR=*/ELEMENT=*/*.parquet",
+  "table:columns": [
+    {
+      "name": "ID",
+      "type": "string",
+      "description": "11-character station id: FIPS country code (2), network code (1), station number (8). Join key to `id` in the stations collection."
+    },
+    {
+      "name": "DATE",
+      "type": "string",
+      "description": "Observation date as an 8-character `YYYYMMDD` string, not a DATE type."
+    },
+    {
+      "name": "DATA_VALUE",
+      "type": "int64",
+      "description": "The value, in the element's unit. TMAX, TMIN and other temperatures are tenths of degrees C, PRCP is tenths of mm, SNOW and SNWD are mm. Divide by 10 for degrees C or mm."
+    },
+    {
+      "name": "M_FLAG",
+      "type": "string",
+      "description": "Measurement flag, null when blank. For example `T` is a trace of precipitation, snowfall or snow depth (readme.txt section III)."
+    },
+    {
+      "name": "Q_FLAG",
+      "type": "string",
+      "description": "Quality flag, null when the value passed every quality check. Any other letter names the check it failed, such as `D` duplicate, `I` internal consistency, `O` climatological outlier, `X` bounds (readme.txt section III)."
+    },
+    {
+      "name": "S_FLAG",
+      "type": "string",
+      "description": "Source flag: the source of the value, such as `0` U.S. Cooperative Summary of the Day or `S` Global Summary of the Day (readme.txt section III)."
+    },
+    {
+      "name": "OBS_TIME",
+      "type": "string",
+      "description": "Observation time `HHMM` from NOAA's HOMR station history, mostly for U.S. Cooperative observers. Null when unknown."
+    },
+    {
+      "name": "YEAR",
+      "type": "int64",
+      "description": "Hive partition key from the path `YEAR=<y>`."
+    },
+    {
+      "name": "ELEMENT",
+      "type": "string",
+      "description": "Hive partition key from the path `ELEMENT=<code>`: the element code. See AGENTS.md for every code and its unit."
+    }
+  ],
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-year/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily records by year README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily records by year agent guide"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "type": "text/html",
+      "title": "GHCN-Daily product page at NOAA NCEI"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.7289/V5D21VHZ",
+      "type": "text/html",
+      "title": "GHCN-Daily, Version 3 (dataset DOI)"
+    },
+    {
+      "rel": "related",
+      "href": "https://registry.opendata.aws/noaa-ghcn/",
+      "type": "text/html",
+      "title": "NOAA GHCN-Daily on the Registry of Open Data on AWS, with the CC0 statement"
+    },
+    {
+      "rel": "related",
+      "href": "https://doi.org/10.1175/JTECH-D-11-00103.1",
+      "type": "text/html",
+      "title": "Menne et al. (2012), An Overview of the GHCN-Daily Database"
+    },
+    {
+      "rel": "related",
+      "href": "https://github.com/NOAA-Big-Data-Program/nodd-data-docs/blob/main/GHCN-D/Readme.md",
+      "type": "text/html",
+      "title": "NODD notes on the by_year and by_station Parquet layout"
+    },
+    {
+      "rel": "related",
+      "href": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00861;view=xml",
+      "type": "application/xml",
+      "title": "NCEI ISO 19115-2 metadata record gov.noaa.ncdc:C00861"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "../stations/stations.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Station point tiles (from the stations collection)",
+      "pmtiles:layers": [
+        "stations"
+      ]
+    },
+    {
+      "rel": "child",
+      "href": "./1760s/catalog.json",
+      "type": "application/json",
+      "title": "1760s (7 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1770s/catalog.json",
+      "type": "application/json",
+      "title": "1770s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1780s/catalog.json",
+      "type": "application/json",
+      "title": "1780s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1790s/catalog.json",
+      "type": "application/json",
+      "title": "1790s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1800s/catalog.json",
+      "type": "application/json",
+      "title": "1800s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1810s/catalog.json",
+      "type": "application/json",
+      "title": "1810s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1820s/catalog.json",
+      "type": "application/json",
+      "title": "1820s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1830s/catalog.json",
+      "type": "application/json",
+      "title": "1830s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1840s/catalog.json",
+      "type": "application/json",
+      "title": "1840s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1850s/catalog.json",
+      "type": "application/json",
+      "title": "1850s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1860s/catalog.json",
+      "type": "application/json",
+      "title": "1860s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1870s/catalog.json",
+      "type": "application/json",
+      "title": "1870s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1880s/catalog.json",
+      "type": "application/json",
+      "title": "1880s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1890s/catalog.json",
+      "type": "application/json",
+      "title": "1890s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1900s/catalog.json",
+      "type": "application/json",
+      "title": "1900s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1910s/catalog.json",
+      "type": "application/json",
+      "title": "1910s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1920s/catalog.json",
+      "type": "application/json",
+      "title": "1920s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1930s/catalog.json",
+      "type": "application/json",
+      "title": "1930s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1940s/catalog.json",
+      "type": "application/json",
+      "title": "1940s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1950s/catalog.json",
+      "type": "application/json",
+      "title": "1950s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1960s/catalog.json",
+      "type": "application/json",
+      "title": "1960s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1970s/catalog.json",
+      "type": "application/json",
+      "title": "1970s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1980s/catalog.json",
+      "type": "application/json",
+      "title": "1980s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./1990s/catalog.json",
+      "type": "application/json",
+      "title": "1990s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./2000s/catalog.json",
+      "type": "application/json",
+      "title": "2000s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./2010s/catalog.json",
+      "type": "application/json",
+      "title": "2010s (10 years)"
+    },
+    {
+      "rel": "child",
+      "href": "./2020s/catalog.json",
+      "type": "application/json",
+      "title": "2020s (7 years)"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-year/collection.json",
+      "type": "text/html",
+      "title": "GHCN-Daily records by year in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily/issues",
+      "type": "text/html",
+      "title": "Issue tracker"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Year items (STAC-GeoParquet)",
+      "description": "Every year item of this collection as one row, with its assets: the quickest way to find the files of a year and element.",
+      "table:row_count": 264,
+      "file:size": 1412203,
+      "file:checksum": "12209384f5d3153e1a4dfb944b0cbb2bdfc4d89ea531ae8be4ca902ac8aeba426036"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Stations by first year of data",
+      "description": "The default style of this collection: every station coloured by the first year of its record, over a basemap.",
+      "file:size": 406352,
+      "file:checksum": "1220613c538bca43b23474eff01fd3e31a3625dfa2057b65b77b5997bf4ee1d05d6d"
+    },
+    "style-first-year": {
+      "href": "./styles/first-year.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "First year of data",
+      "description": "Stations from the stations collection's tiles, coloured by `first_year`: where the by-year partitions reach back to.",
+      "file:size": 1573,
+      "file:checksum": "12203111461a3af06d79d8fc39c0acee290c02bed6f79e7f2f0df7672f997fc96a39"
+    },
+    "readme-by-year": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme-by_year.txt",
+      "type": "text/plain",
+      "roles": [
+        "metadata"
+      ],
+      "title": "readme-by_year.txt (NOAA)",
+      "description": "NOAA's field definitions for the by-year records.",
+      "file:size": 1106,
+      "file:checksum": "d50110f9dd60d9e1d9544c13fd43d4bd550fdf"
+    }
+  }
+}

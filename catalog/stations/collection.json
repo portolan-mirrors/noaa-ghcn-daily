@@ -1,0 +1,490 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "stations",
+  "title": "GHCN-Daily stations",
+  "description": "Every station in NOAA's Global Historical Climatology Network - Daily (GHCN-Daily) station list, as one GeoParquet table with point tiles. Each row carries the station's location, elevation, network flags, the elements it records and the first and last year of unflagged data, from NOAA's `ghcnd-stations.txt` and `ghcnd-inventory.txt`. The station id joins to the daily records in the [daily-by-year](../daily-by-year/collection.json) and [daily-by-station](../daily-by-station/collection.json) collections. Read [AGENTS.md](AGENTS.md) for the join and for working queries.",
+  "license": "CC0-1.0",
+  "keywords": [
+    "weather stations",
+    "climate",
+    "daily observations",
+    "temperature",
+    "precipitation",
+    "snow",
+    "GHCN-Daily",
+    "NOAA",
+    "NCEI",
+    "station metadata"
+  ],
+  "providers": [
+    {
+      "name": "NOAA National Centers for Environmental Information (NCEI)",
+      "roles": [
+        "producer",
+        "processor",
+        "licensor"
+      ],
+      "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "description": "Compiles GHCN-Daily from its sources, runs the quality assurance checks, and publishes the station files and the daily records."
+    },
+    {
+      "name": "NOAA Open Data Dissemination (NODD) Program",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://registry.opendata.aws/noaa-ghcn/",
+      "description": "Converts the records to the Hive-partitioned Parquet in s3://noaa-ghcn-pds and keeps them in step with NCEI's updates."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this catalog: the station table and tiles, the partition indexes, the STAC metadata and the documentation. It hosts none of the daily records."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "attribution": "Menne, M.J., et al. (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -179.9947,
+          -90.0,
+          179.7414,
+          83.65
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "1763-01-01T00:00:00Z",
+          "2026-12-31T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T04:23:12Z",
+  "ghcnd:source_updated": "2026-12-11T12:18:13Z",
+  "table:row_count": 133041,
+  "table:primary_geometry": "geometry",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/stations/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily stations README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily stations agent guide"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "type": "text/html",
+      "title": "GHCN-Daily product page at NOAA NCEI"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.7289/V5D21VHZ",
+      "type": "text/html",
+      "title": "GHCN-Daily, Version 3 (dataset DOI)"
+    },
+    {
+      "rel": "related",
+      "href": "https://registry.opendata.aws/noaa-ghcn/",
+      "type": "text/html",
+      "title": "NOAA GHCN-Daily on the Registry of Open Data on AWS, with the CC0 statement"
+    },
+    {
+      "rel": "related",
+      "href": "https://doi.org/10.1175/JTECH-D-11-00103.1",
+      "type": "text/html",
+      "title": "Menne et al. (2012), An Overview of the GHCN-Daily Database"
+    },
+    {
+      "rel": "related",
+      "href": "https://github.com/NOAA-Big-Data-Program/nodd-data-docs/blob/main/GHCN-D/Readme.md",
+      "type": "text/html",
+      "title": "NODD notes on the by_year and by_station Parquet layout"
+    },
+    {
+      "rel": "related",
+      "href": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00861;view=xml",
+      "type": "application/xml",
+      "title": "NCEI ISO 19115-2 metadata record gov.noaa.ncdc:C00861"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./stations.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Station point tiles",
+      "pmtiles:layers": [
+        "stations"
+      ]
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/noaa-ghcn-daily/stations/collection.json",
+      "type": "text/html",
+      "title": "GHCN-Daily stations in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily/issues",
+      "type": "text/html",
+      "title": "Issue tracker"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "data": {
+      "href": "./stations.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "GHCN-Daily stations (GeoParquet)",
+      "description": "One row per station in ghcnd-stations.txt, with the element coverage and first and last years from ghcnd-inventory.txt.",
+      "table:row_count": 133041,
+      "table:primary_geometry": "geometry",
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "11-character GHCN-Daily station id. Join key to `ID` in the daily records."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Station name as NOAA writes it in ghcnd-stations.txt, upper case."
+        },
+        {
+          "name": "country_code",
+          "type": "string",
+          "description": "FIPS 10-4 country code: the first two characters of `id`."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "description": "Country name from ghcnd-countries.txt."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "U.S. state or Canadian province postal code, for those stations only."
+        },
+        {
+          "name": "state_name",
+          "type": "string",
+          "description": "State or province name from ghcnd-states.txt."
+        },
+        {
+          "name": "network_code",
+          "type": "string",
+          "description": "The third character of `id`: the numbering system the station id comes from (readme.txt section IV), decoded in `network`."
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "description": "Meaning of `network_code` per readme.txt section IV."
+        },
+        {
+          "name": "elevation_m",
+          "type": "double",
+          "description": "Elevation in metres. Null where NOAA writes the missing value -999.9."
+        },
+        {
+          "name": "gsn",
+          "type": "boolean",
+          "description": "True for a GCOS Surface Network (GSN) station."
+        },
+        {
+          "name": "hcn_crn",
+          "type": "string",
+          "description": "`HCN` for a U.S. Historical Climatology Network station, `CRN` for a U.S. Climate Reference Network or Regional Climate Network station, otherwise null."
+        },
+        {
+          "name": "wmo_id",
+          "type": "string",
+          "description": "WMO station number, null when the station has none or none is matched."
+        },
+        {
+          "name": "first_year",
+          "type": "int32",
+          "description": "First year of unflagged data for any element (ghcnd-inventory.txt). Null for stations the inventory omits."
+        },
+        {
+          "name": "last_year",
+          "type": "int32",
+          "description": "Last year of unflagged data for any element (ghcnd-inventory.txt)."
+        },
+        {
+          "name": "record_years",
+          "type": "int32",
+          "description": "`last_year - first_year + 1`. A span, not a count of years with data: gaps are not subtracted."
+        },
+        {
+          "name": "element_count",
+          "type": "int32",
+          "description": "Number of distinct elements the inventory lists for the station."
+        },
+        {
+          "name": "elements",
+          "type": "list<string>",
+          "description": "The element codes the inventory lists, sorted."
+        },
+        {
+          "name": "has_temperature",
+          "type": "boolean",
+          "description": "True when the inventory lists TMAX or TMIN."
+        },
+        {
+          "name": "prcp_first_year",
+          "type": "int32",
+          "description": "First year of unflagged PRCP (precipitation)."
+        },
+        {
+          "name": "prcp_last_year",
+          "type": "int32",
+          "description": "Last year of unflagged PRCP."
+        },
+        {
+          "name": "snow_first_year",
+          "type": "int32",
+          "description": "First year of unflagged SNOW (snowfall)."
+        },
+        {
+          "name": "snow_last_year",
+          "type": "int32",
+          "description": "Last year of unflagged SNOW."
+        },
+        {
+          "name": "snwd_first_year",
+          "type": "int32",
+          "description": "First year of unflagged SNWD (snow depth)."
+        },
+        {
+          "name": "snwd_last_year",
+          "type": "int32",
+          "description": "Last year of unflagged SNWD."
+        },
+        {
+          "name": "tmax_first_year",
+          "type": "int32",
+          "description": "First year of unflagged TMAX (maximum temperature)."
+        },
+        {
+          "name": "tmax_last_year",
+          "type": "int32",
+          "description": "Last year of unflagged TMAX."
+        },
+        {
+          "name": "tmin_first_year",
+          "type": "int32",
+          "description": "First year of unflagged TMIN (minimum temperature)."
+        },
+        {
+          "name": "tmin_last_year",
+          "type": "int32",
+          "description": "Last year of unflagged TMIN."
+        },
+        {
+          "name": "by_station_files",
+          "type": "int32",
+          "description": "Number of element files the station has under parquet/by_station/ upstream. 0 when it has none."
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "Station location, a point in OGC:CRS84 longitude and latitude."
+        },
+        {
+          "name": "bbox",
+          "type": "struct<xmin, ymin, xmax, ymax>",
+          "description": "Bounding box of `geometry`: the GeoParquet covering column, for row-group skipping."
+        }
+      ],
+      "file:checksum": "1220b2f803f0c6e819e7560344de9e490df9198332cd68bfb11b82cf4072e6338134",
+      "file:size": 5374549
+    },
+    "tiles": {
+      "href": "./stations.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "title": "Station point tiles (PMTiles)",
+      "description": "Layer `stations`, zooms 0 to 8, with id, name, country, network_code, elevation_m, first_year, last_year, record_years, element_count and has_temperature.",
+      "file:checksum": "1220e3c44a0985fa876dfbb7ed66db22acc70b9b829c3396307f5fbed6cb068db321",
+      "file:size": 26421101
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "GHCN-Daily stations by last year of data",
+      "description": "The default style, stations coloured by the last year of unflagged data, over a basemap at the full extent.",
+      "file:size": 389880,
+      "file:checksum": "1220f07de54b6ce20116e9bafe201b61bb86c574399a924895d7246075d8c0bae559"
+    },
+    "style-last-year": {
+      "href": "./styles/last-year.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Last year of data",
+      "description": "Stations coloured by `last_year`: still reporting (2025 or later), recent, historic. Shows which stations are active.",
+      "file:size": 1575,
+      "file:checksum": "12209f1503e2d1b9981b29296f3f5be7dfd45e7db16556c2a11aec03f0509936afb5"
+    },
+    "style-record-length": {
+      "href": "./styles/record-length.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Length of record",
+      "description": "Stations coloured by `record_years`, the span from first to last year of data. Long records are what climate normals and trends need.",
+      "file:size": 1512,
+      "file:checksum": "1220f7c3c954a1361724893c9e46115e5d53a25958797491300c66d06265e2337b0d"
+    },
+    "style-temperature": {
+      "href": "./styles/temperature.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Temperature or precipitation only",
+      "description": "Stations that record TMAX or TMIN against those that do not. About two thirds of GHCN-Daily stations measure precipitation only.",
+      "file:size": 1388,
+      "file:checksum": "12206ec3bf920c68b9f5acb3659623a31974512e044306b35f497111015f34340d7d"
+    },
+    "source-stations": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-stations.txt",
+      "type": "text/plain",
+      "roles": [
+        "source"
+      ],
+      "title": "ghcnd-stations.txt (NOAA, fixed width)",
+      "description": "The station list this table is built from: id, coordinates, elevation, state, name, GSN, HCN/CRN and WMO fields (readme.txt section IV).",
+      "file:size": 11441526,
+      "file:checksum": "d50110f5f9948ed90be90819e0f33a19ec9d77"
+    },
+    "source-inventory": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-inventory.txt",
+      "type": "text/plain",
+      "roles": [
+        "source"
+      ],
+      "title": "ghcnd-inventory.txt (NOAA, fixed width)",
+      "description": "First and last year of unflagged data per station and element (readme.txt section VII).",
+      "file:size": 36417418,
+      "file:checksum": "d50110bd70df6df82c082a0ac4dfa5553d7eaf"
+    },
+    "source-countries": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-countries.txt",
+      "type": "text/plain",
+      "roles": [
+        "source"
+      ],
+      "title": "ghcnd-countries.txt (NOAA)",
+      "description": "FIPS country codes and names.",
+      "file:size": 3659,
+      "file:checksum": "d50110f1243f811af1949b11f1bce625b961b1"
+    },
+    "source-states": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-states.txt",
+      "type": "text/plain",
+      "roles": [
+        "source"
+      ],
+      "title": "ghcnd-states.txt (NOAA)",
+      "description": "U.S. state and Canadian province codes and names.",
+      "file:size": 1086,
+      "file:checksum": "d501104f1ca162722faba23ba816d8731a489b"
+    },
+    "readme": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme.txt",
+      "type": "text/plain",
+      "roles": [
+        "metadata"
+      ],
+      "title": "GHCN-Daily readme.txt (NOAA)",
+      "description": "NOAA's format description: element codes, units, flags, the station and inventory layouts.",
+      "file:size": 29587,
+      "file:checksum": "d5011059ff22601aacacf3b057795ee7767e36"
+    }
+  }
+}

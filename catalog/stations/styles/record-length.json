@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: length of record",
+  "metadata": {
+    "description": "Stations coloured by `record_years`, the span in years from first to last year of data: pale under 10, then 10 to 29, 30 to 49, 50 to 99, and darkest blue for 100 years or more."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "coalesce",
+            [
+              "get",
+              "record_years"
+            ],
+            0
+          ],
+          "#deebf7",
+          10,
+          "#9ecae1",
+          30,
+          "#4292c6",
+          50,
+          "#2171b5",
+          100,
+          "#08306b"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: first year of data",
+  "metadata": {
+    "description": "Stations coloured by `first_year`, the first year of unflagged data: darkest purple before 1900, then 1900 to 1949, 1950 to 1999, and pale green from 2000. Shows how far back the year partitions reach in each region."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../../stations/stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "coalesce",
+            [
+              "get",
+              "first_year"
+            ],
+            9999
+          ],
+          "#3f007d",
+          1900,
+          "#6a51a3",
+          1950,
+          "#41ab5d",
+          2000,
+          "#c7e9c0",
+          9999,
+          "#d9d9d9"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

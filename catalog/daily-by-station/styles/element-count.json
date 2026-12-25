@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: elements per station",
+  "metadata": {
+    "description": "Stations coloured by `element_count`, the number of elements in their record: pale for 1 to 3 (mostly precipitation and snow), then 4 to 9, 10 to 19, and dark brown for 20 or more (first-order stations with wind, humidity and weather types). Stations the inventory omits are grey."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../../stations/stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "coalesce",
+            [
+              "get",
+              "element_count"
+            ],
+            0
+          ],
+          "#d9d9d9",
+          1,
+          "#fee6ce",
+          4,
+          "#fdae6b",
+          10,
+          "#e6550d",
+          20,
+          "#7f2704"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

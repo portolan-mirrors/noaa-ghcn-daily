@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: last year of data",
+  "metadata": {
+    "description": "Stations coloured by `last_year`, the last year of unflagged data in ghcnd-inventory.txt: grey before 1950, yellow 1950 to 1999, orange 2000 to 2024, dark red 2025 or later (still reporting). Stations the inventory omits are pale grey."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "coalesce",
+            [
+              "get",
+              "last_year"
+            ],
+            0
+          ],
+          "#d9d9d9",
+          1763,
+          "#8c8c8c",
+          1950,
+          "#fee08b",
+          2000,
+          "#f46d43",
+          2025,
+          "#a50026"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

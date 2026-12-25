@@ -1,0 +1,67 @@
+{
+  "version": 8,
+  "name": "GHCN-Daily stations: temperature or precipitation only",
+  "metadata": {
+    "description": "Red for stations whose inventory lists TMAX or TMIN (`has_temperature`), blue for stations without temperature, which mostly measure precipitation and snow."
+  },
+  "sources": {
+    "stations": {
+      "type": "vector",
+      "url": "pmtiles://../stations.pmtiles",
+      "attribution": "NOAA NCEI, GHCN-Daily (CC0 1.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "stations",
+      "type": "circle",
+      "source": "stations",
+      "source-layer": "stations",
+      "paint": {
+        "circle-color": [
+          "case",
+          [
+            "==",
+            [
+              "get",
+              "has_temperature"
+            ],
+            true
+          ],
+          "#d7301f",
+          "#3182bd"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.3,
+          4,
+          2.2,
+          8,
+          4.5
+        ],
+        "circle-opacity": 0.9,
+        "circle-stroke-color": "rgba(0,0,0,0.35)",
+        "circle-stroke-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0,
+          6,
+          0.5
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/incubating/partition/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "daily-by-station",
+  "title": "GHCN-Daily records by station",
+  "description": "The GHCN-Daily daily records as NOAA publishes them in Parquet, one Hive partition per station and element, linked in place in s3://noaa-ghcn-pds. One file holds a station's whole record for one element, which makes this the fast path for one station. The partition glob is `s3://noaa-ghcn-pds/parquet/by_station/STATION=*/ELEMENT=*/*.parquet`, but the file names carry a write id, so read the exact HTTPS URL from the station index: one STAC-GeoParquet partition per station network code, one row per station. Join `id` to the [stations](../stations/collection.json) collection. Read [AGENTS.md](AGENTS.md) for tested queries.",
+  "license": "CC0-1.0",
+  "keywords": [
+    "weather stations",
+    "climate",
+    "daily observations",
+    "temperature",
+    "precipitation",
+    "snow",
+    "GHCN-Daily",
+    "NOAA",
+    "NCEI"
+  ],
+  "providers": [
+    {
+      "name": "NOAA National Centers for Environmental Information (NCEI)",
+      "roles": [
+        "producer",
+        "processor",
+        "licensor"
+      ],
+      "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "description": "Compiles GHCN-Daily from its sources, runs the quality assurance checks, and publishes the station files and the daily records."
+    },
+    {
+      "name": "NOAA Open Data Dissemination (NODD) Program",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://registry.opendata.aws/noaa-ghcn/",
+      "description": "Converts the records to the Hive-partitioned Parquet in s3://noaa-ghcn-pds and keeps them in step with NCEI's updates."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this catalog: the station table and tiles, the partition indexes, the STAC metadata and the documentation. It hosts none of the daily records."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "attribution": "Menne, M.J., et al. (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -179.9947,
+          -90.0,
+          179.7414,
+          83.65
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "1763-01-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T04:23:12Z",
+  "ghcnd:source_updated": "2026-12-16T20:46:46Z",
+  "partition:scheme": "hive",
+  "partition:strategy": "attribute",
+  "partition:keys": [
+    {
+      "name": "STATION",
+      "type": "string",
+      "description": "Station id."
+    },
+    {
+      "name": "ELEMENT",
+      "type": "string",
+      "description": "Element code, such as TMAX or PRCP."
+    }
+  ],
+  "partition:file_count": 795930,
+  "partition:glob": "s3://noaa-ghcn-pds/parquet/by_station/STATION=*/ELEMENT=*/*.parquet",
+  "table:columns": [
+    {
+      "name": "ID",
+      "type": "string",
+      "description": "11-character station id: FIPS country code (2), network code (1), station number (8). Join key to `id` in the stations collection."
+    },
+    {
+      "name": "DATE",
+      "type": "string",
+      "description": "Observation date as an 8-character `YYYYMMDD` string, not a DATE type."
+    },
+    {
+      "name": "DATA_VALUE",
+      "type": "int64",
+      "description": "The value, in the element's unit. TMAX, TMIN and other temperatures are tenths of degrees C, PRCP is tenths of mm, SNOW and SNWD are mm. Divide by 10 for degrees C or mm."
+    },
+    {
+      "name": "M_FLAG",
+      "type": "string",
+      "description": "Measurement flag, null when blank. For example `T` is a trace of precipitation, snowfall or snow depth (readme.txt section III)."
+    },
+    {
+      "name": "Q_FLAG",
+      "type": "string",
+      "description": "Quality flag, null when the value passed every quality check. Any other letter names the check it failed, such as `D` duplicate, `I` internal consistency, `O` climatological outlier, `X` bounds (readme.txt section III)."
+    },
+    {
+      "name": "S_FLAG",
+      "type": "string",
+      "description": "Source flag: the source of the value, such as `0` U.S. Cooperative Summary of the Day or `S` Global Summary of the Day (readme.txt section III)."
+    },
+    {
+      "name": "OBS_TIME",
+      "type": "string",
+      "description": "Observation time `HHMM` from NOAA's HOMR station history, mostly for U.S. Cooperative observers. Null when unknown."
+    },
+    {
+      "name": "ELEMENT",
+      "type": "string",
+      "description": "The element code, stored in the file and repeated in the path `ELEMENT=<code>`."
+    },
+    {
+      "name": "STATION",
+      "type": "string",
+      "description": "The station id, stored in the file and repeated in the path `STATION=<id>`. Equal to `ID`."
+    }
+  ],
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-station/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily records by station README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "GHCN-Daily records by station agent guide"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "type": "text/html",
+      "title": "GHCN-Daily product page at NOAA NCEI"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.7289/V5D21VHZ",
+      "type": "text/html",
+      "title": "GHCN-Daily, Version 3 (dataset DOI)"
+    },
+    {
+      "rel": "related",
+      "href": "https://registry.opendata.aws/noaa-ghcn/",
+      "type": "text/html",
+      "title": "NOAA GHCN-Daily on the Registry of Open Data on AWS, with the CC0 statement"
+    },
+    {
+      "rel": "related",
+      "href": "https://doi.org/10.1175/JTECH-D-11-00103.1",
+      "type": "text/html",
+      "title": "Menne et al. (2012), An Overview of the GHCN-Daily Database"
+    },
+    {
+      "rel": "related",
+      "href": "https://github.com/NOAA-Big-Data-Program/nodd-data-docs/blob/main/GHCN-D/Readme.md",
+      "type": "text/html",
+      "title": "NODD notes on the by_year and by_station Parquet layout"
+    },
+    {
+      "rel": "related",
+      "href": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00861;view=xml",
+      "type": "application/xml",
+      "title": "NCEI ISO 19115-2 metadata record gov.noaa.ncdc:C00861"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "../stations/stations.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Station point tiles (from the stations collection)",
+      "pmtiles:layers": [
+        "stations"
+      ]
+    },
+    {
+      "rel": "item",
+      "href": "./network-0/network-0.json",
+      "type": "application/geo+json",
+      "title": "Network 0: Unspecified (station identified by up to eight alphanumeric characters)"
+    },
+    {
+      "rel": "item",
+      "href": "./network-1/network-1.json",
+      "type": "application/geo+json",
+      "title": "Network 1: Community Collaborative Rain, Hail and Snow (CoCoRaHS)"
+    },
+    {
+      "rel": "item",
+      "href": "./network-c/network-c.json",
+      "type": "application/geo+json",
+      "title": "Network C: U.S. Cooperative Network"
+    },
+    {
+      "rel": "item",
+      "href": "./network-e/network-e.json",
+      "type": "application/geo+json",
+      "title": "Network E: ECA&D non-blended dataset identifier"
+    },
+    {
+      "rel": "item",
+      "href": "./network-m/network-m.json",
+      "type": "application/geo+json",
+      "title": "Network M: World Meteorological Organization ID"
+    },
+    {
+      "rel": "item",
+      "href": "./network-n/network-n.json",
+      "type": "application/geo+json",
+      "title": "Network N: National Meteorological or Hydrological Center identifier"
+    },
+    {
+      "rel": "item",
+      "href": "./network-p/network-p.json",
+      "type": "application/geo+json",
+      "title": "Network P: Pre-Coop (NCEI identifier for records before the U.S. Weather Bureau Coop program)"
+    },
+    {
+      "rel": "item",
+      "href": "./network-r/network-r.json",
+      "type": "application/geo+json",
+      "title": "Network R: U.S. Interagency Remote Automatic Weather Station (RAWS)"
+    },
+    {
+      "rel": "item",
+      "href": "./network-s/network-s.json",
+      "type": "application/geo+json",
+      "title": "Network S: U.S. NRCS Snowpack Telemetry (SNOTEL)"
+    },
+    {
+      "rel": "item",
+      "href": "./network-w/network-w.json",
+      "type": "application/geo+json",
+      "title": "Network W: WBAN identification number"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/noaa-ghcn-daily/daily-by-station/collection.json",
+      "type": "text/html",
+      "title": "GHCN-Daily records by station in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/noaa-ghcn-daily/issues",
+      "type": "text/html",
+      "title": "Issue tracker"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/noaa-ghcn-daily",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Stations by number of elements recorded",
+      "description": "The default style of this collection: every station coloured by how many elements its record holds, over a basemap.",
+      "file:size": 377834,
+      "file:checksum": "1220ee40181c04bc33e78601e9e0e1cb7a5cfc0706c4c1dc12498ac18a9bb90eabd5"
+    },
+    "style-element-count": {
+      "href": "./styles/element-count.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Elements per station",
+      "description": "Stations coloured by `element_count`: one to three elements (mostly precipitation and snow) against the wide suite of a first-order station.",
+      "file:size": 1629,
+      "file:checksum": "1220c03ebfc35a90b30e18d36edde49e0600b8ea03c3bff2cfb609c66dbdcdd51220"
+    },
+    "readme-by-station": {
+      "href": "https://noaa-ghcn-pds.s3.amazonaws.com/readme-by_station.txt",
+      "type": "text/plain",
+      "roles": [
+        "metadata"
+      ],
+      "title": "readme-by_station.txt (NOAA)",
+      "description": "NOAA's field definitions for the by-station records.",
+      "file:size": 1210,
+      "file:checksum": "d50110d0c9e408a779ddc4228d805d7cc1e0a3"
+    }
+  }
+}
