@@ -199,6 +199,31 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # On a main that moved during the sync, the new tip also carries
+          # commits the sync did not publish, and a push with the workflow
+          # token starts no run: publish it explicitly. Retried, and named
+          # in the log if it still fails, because a rerun of this job finds
+          # its own commit already on main and comes straight back here.
+          dispatch_if_moved() {
+            local sync_commit=$1
+            if [ "$(git rev-parse "$sync_commit^")" = "$GITHUB_SHA" ]; then return 0; fi
+            for attempt in 1 2 3; do
+              if gh workflow run publish.yml --ref main --repo "$REPO"; then return 0; fi
+              sleep 10
+            done
+            echo "::error::could not dispatch publish.yml; run it by hand on main to publish $(git rev-parse HEAD)"
+            return 1
+          }
+
+          # A rerun after a failed dispatch: this run's commit is on main.
+          mine=$(git log --format=%H --fixed-strings --grep "(run $RUN_ID)" -n 1 HEAD)
+          if [ -n "$mine" ]; then
+            echo "this run's sync commit $mine is already on main"
+            dispatch_if_moved "$mine"
+            exit $?
+          fi
+
           # The state was built from the run's commit. If main has changed
           # one of these files since, copying over it would undo that change.
           if ! git diff --quiet "$GITHUB_SHA" HEAD -- catalog/catalog.json 'catalog/*/collection.json' tools/upstream.json; then
@@ -216,12 +241,7 @@ jobs:
             git rebase origin/main || { git rebase --abort; echo "conflict with a newer commit on main"; exit 1; }
           done
           if [ "$pushed" != true ]; then exit 1; fi
-          # On a main that moved during the sync, the new tip also carries
-          # commits the sync did not publish, and a push with the workflow
-          # token starts no run: publish it explicitly.
-          if [ "$(git rev-parse HEAD^)" != "$GITHUB_SHA" ]; then
-            gh workflow run publish.yml --ref main --repo "$REPO"
-          fi
+          dispatch_if_moved HEAD
 
   verify:
     needs: commit
