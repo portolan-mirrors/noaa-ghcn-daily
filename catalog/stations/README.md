@@ -5,10 +5,11 @@
 The weather stations of GHCN-Daily, NOAA's archive of daily land-station
 observations, as one GeoParquet table. A station is a place where someone, or
 an instrument, recorded the weather once a day: an airport observing office,
-a volunteer's rain gauge, a mountain snow sensor, a 19th-century fort. NOAA's
-National Centers for Environmental Information (NCEI) list them in
-`ghcnd-stations.txt` and record which elements each one measured, and in
-which years, in `ghcnd-inventory.txt`. This table joins the two, so you can
+a volunteer's rain gauge, a mountain snow sensor, the thermometer in New
+York's Central Park that has reported since 1869. NOAA's National Centers
+for Environmental Information (NCEI) list them in `ghcnd-stations.txt` and
+record which elements each one measured, and in which years, in
+`ghcnd-inventory.txt`. This table joins the two, so you can
 find stations by place, by what they measure and by how long their record
 runs, before you read any daily data.
 
