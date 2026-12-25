@@ -146,15 +146,33 @@ def fetch_published_stats(work: Path) -> None:
     tmp.unlink()
 
 
+def fetch_published_tiles(dest: Path) -> None:
+    """Download the published tiles to dest."""
+    import shutil
+    import urllib.request
+
+    from build_catalog import public_url
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".download")
+    with urllib.request.urlopen(public_url("stations/stations.pmtiles"), timeout=300) as r, \
+            open(tmp, "wb") as f:
+        shutil.copyfileobj(r, f)
+    tmp.replace(dest)
+
+
 def reusable_tiles(work: Path, data: Path) -> bool:
     """Whether the build can skip tippecanoe and keep the published tiles.
 
     Only when the stats on hand say the tiles were built from today's
     station files. Local stats from an older build (a maintainer's work
-    directory behind main) are replaced with the published ones first. A
-    local stations.pmtiles that is not the file the stats describe is
-    removed, so tools/upload_data.py cannot send it over the published one.
+    directory behind main) are replaced with the published ones first. The
+    staging tree then gets the published tiles, checked against the stats,
+    so the gates see them and tools/upload_data.py finds nothing to send; a
+    local tiles file that is not the published one is never left there.
     """
+    from build_stations import file_fields
+
     want = tile_sources(work)
     stats_path = work / "stations-stats.json"
     stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
@@ -165,11 +183,17 @@ def reusable_tiles(work: Path, data: Path) -> bool:
         print("the published tiles were not built from the current station files; rebuilding them")
         return False
     local = data / "stations" / "stations.pmtiles"
+    recorded = stats["files"]["stations.pmtiles"]
+    if local.exists() and file_fields(local) == recorded:
+        return True
     if local.exists():
-        from build_stations import file_fields
-        if file_fields(local) != stats["files"]["stations.pmtiles"]:
-            print(f"removing {local}: it is not the published tiles")
-            local.unlink()
+        print(f"replacing {local}: it is not the published tiles")
+        local.unlink()
+    fetch_published_tiles(local)
+    if file_fields(local) != recorded:
+        local.unlink()
+        print("the published tiles do not match their recorded checksum; rebuilding them")
+        return False
     return True
 
 
@@ -203,6 +227,10 @@ def main() -> None:
 
     # Tiles only when the station files changed. Skipped, the published
     # tiles stay, and the build reuses their recorded size and checksum.
+    # A clean work directory (CI) starts from the published stats and the
+    # cached spans, whether or not the tiles are rebuilt.
+    if not (work / "stations-stats.json").exists() or not (work / "spans.json").exists():
+        fetch_published_stats(work)
     rebuild_tiles = args.force or state["fingerprints"].get("tiles") != new["tiles"]
     if not rebuild_tiles:
         rebuild_tiles = not reusable_tiles(work, data)

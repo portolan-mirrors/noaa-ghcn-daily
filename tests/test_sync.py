@@ -124,34 +124,50 @@ with tempfile.TemporaryDirectory() as tmp:
     check(refused(OBJS + [obj(f"parquet/by_station/STATION=USW00094728/ELEMENT=TMAX/{BATCH}_1.snappy.parquet")]),
           "the guard refuses a by_station file with part 1")
 
-# Reusing the tiles: stale local stats give way to the published ones, and a
-# local tiles file that is not the published one is removed before upload.
+# Reusing the tiles: stale local stats give way to the published ones, the
+# staging tree gets the published tiles, and a local tiles file that is not
+# the published one never stays there to be uploaded.
 with tempfile.TemporaryDirectory() as tmp:
+    from build_stations import file_fields
+
     work, data = Path(tmp), Path(tmp) / "publish"
     (data / "stations").mkdir(parents=True)
     (work / "heads.json").write_text(json.dumps(HEADS))
     current = {n: HEADS[n]["etag"] for n in upstream.STATION_FILES}
-    stale = data / "stations" / "stations.pmtiles"
-    stale.write_bytes(b"old tiles")
-    published = {"tiles_sources": current,
-                 "files": {"stations.pmtiles": {"file:size": 9, "file:checksum": "1220" + "0" * 64}}}
+    local = data / "stations" / "stations.pmtiles"
+    local.write_bytes(b"old tiles")
+    good = Path(tmp) / "published.pmtiles"
+    good.write_bytes(b"published tiles")
+    published = {"tiles_sources": current, "files": {"stations.pmtiles": file_fields(good)}}
     (work / "stations-stats.json").write_text(json.dumps({"tiles_sources": {}, "files": {}}))
+    fetched = []
 
-    def fake_fetch(w: Path, stats=published) -> None:
+    def fake_stats(w: Path, stats=published) -> None:
         (w / "stations-stats.json").write_text(json.dumps(stats))
 
-    real_fetch = sync.fetch_published_stats
-    sync.fetch_published_stats = fake_fetch
+    def fake_tiles(dest: Path, body=b"published tiles") -> None:
+        fetched.append(dest)
+        dest.write_bytes(body)
+
+    real = sync.fetch_published_stats, sync.fetch_published_tiles
+    sync.fetch_published_stats, sync.fetch_published_tiles = fake_stats, fake_tiles
     try:
         check(sync.reusable_tiles(work, data), "published tiles built from today's files are reused")
         check(json.loads((work / "stations-stats.json").read_text()) == published,
               "stale local stats are replaced by the published ones")
-        check(not stale.exists(), "a local tiles file that is not the published one is removed")
-        sync.fetch_published_stats = lambda w: fake_fetch(w, dict(published, tiles_sources={}))
+        check(local.read_bytes() == b"published tiles", "the stale local tiles are replaced")
+        fetched.clear()
+        check(sync.reusable_tiles(work, data) and not fetched,
+              "tiles already matching the stats are not downloaded again")
+        local.unlink()
+        sync.fetch_published_tiles = lambda d: fake_tiles(d, b"corrupt")
+        check(not sync.reusable_tiles(work, data) and not local.exists(),
+              "a download that fails its checksum is removed and the tiles rebuilt")
+        sync.fetch_published_stats = lambda w: fake_stats(w, dict(published, tiles_sources={}))
         (work / "stations-stats.json").write_text("{}")
         check(not sync.reusable_tiles(work, data), "tiles from older station files are rebuilt")
     finally:
-        sync.fetch_published_stats = real_fetch
+        sync.fetch_published_stats, sync.fetch_published_tiles = real
 
 rows, odd = upstream.parse([obj("parquet/by_year/YEAR=2020/ELEMENT=TMAX/notahex_0.snappy.parquet")])
 check(not rows and odd, "a key outside the layout is reported, not parsed")

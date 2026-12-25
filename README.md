@@ -82,7 +82,9 @@ rebuilds from the published listing and fails on any difference from git.
 `tools/sync.py` stops after the listing when nothing changed since the
 committed `tools/upstream.json`, and then there is nothing to publish. With
 `--force` it rebuilds everything, the tiles included, and restamps `updated`
-on every collection. `GHCN_QUERY_LOCAL=1` points the documented queries at the
+on every collection. When the station files are unchanged it keeps the
+published tiles and downloads them into the staging tree, checked against
+their recorded checksum, so the gates can read them and the upload skips them. `GHCN_QUERY_LOCAL=1` points the documented queries at the
 staging tree, so the gate tests the files about to be uploaded.
 
 ### Thumbnails
@@ -99,7 +101,9 @@ curl -sSf -o ../noaa-ghcn-daily-work/publish/stations/stations.pmtiles \
 .venv/bin/python tools/build_catalog.py        # records the new thumbnail sizes and checksums
 ```
 
-Then run the gates, publish and commit as above.
+Then run the gates and publish as above, and commit the re-rendered
+`catalog/*/thumbnail.png` together with the `collection.json` files that
+record their checksums: CI computes those from the PNGs in the checkout.
 
 ## Layout
 
