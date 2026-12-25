@@ -216,12 +216,24 @@ jobs:
             return 1
           }
 
-          # A rerun after a failed dispatch: this run's commit is on main.
+          # A rerun of this job after a failed dispatch: this run's commit
+          # is on main and holds exactly the state in the artifact. A full
+          # rerun ("Re-run all jobs") keeps the run id but rebuilds a newer
+          # state; that falls through to the guard below, which fails it
+          # visibly rather than leave the bucket ahead of git.
           mine=$(git log --format=%H --fixed-strings --grep "(run $RUN_ID)" -n 1 HEAD)
           if [ -n "$mine" ]; then
-            echo "this run's sync commit $mine is already on main"
-            dispatch_if_moved "$mine"
-            exit $?
+            same=true
+            while IFS= read -r -d '' f; do
+              rel=${f#"$STATE"/}
+              if ! git show "$mine:$rel" 2>/dev/null | cmp -s - "$f"; then same=false; break; fi
+            done < <(find "$STATE" -type f -print0)
+            if [ "$same" = true ]; then
+              echo "this run's sync commit $mine is already on main"
+              dispatch_if_moved "$mine"
+              exit $?
+            fi
+            echo "this run's earlier commit $mine differs from the rebuilt state"
           fi
 
           # The state was built from the run's commit. If main has changed
