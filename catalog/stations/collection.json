@@ -96,8 +96,8 @@
       ]
     }
   },
-  "updated": "2026-12-25T05:22:21Z",
-  "ghcnd:source_updated": "2026-12-11T12:18:13Z",
+  "updated": "2027-01-01T16:09:57Z",
+  "ghcnd:source_updated": "2026-12-31T12:33:00Z",
   "table:row_count": 133041,
   "table:primary_geometry": "geometry",
   "links": [
@@ -372,8 +372,8 @@
           "description": "Bounding box of `geometry`: the GeoParquet covering column, for row-group skipping."
         }
       ],
-      "file:checksum": "12201672aed0f7462a012dcd971cfc3ebe11ffbe6519b7cca54257b785e80f4a4e73",
-      "file:size": 5374254
+      "file:checksum": "122000e4404b8e4a06ac97fa5a7c1acc07bb1216aa6888223d8f28d7a4b8e50d3c3f",
+      "file:size": 5374243
     },
     "tiles": {
       "href": "./stations.pmtiles",
@@ -383,8 +383,8 @@
       ],
       "title": "Station point tiles (PMTiles)",
       "description": "Layer `stations`, zooms 0 to 8, with id, name, country, network_code, elevation_m, first_year, last_year, record_years, element_count and has_temperature.",
-      "file:checksum": "12202aaf92ff51e180c0b64d35288fdd73ff45060d2ea4e91f45ba1b7feaa2d9fd26",
-      "file:size": 26421107
+      "file:checksum": "1220ee565e07a35e27da03ca476e2dd37e088cfffc7e32c755873fdc4896d999503a",
+      "file:size": 26420669
     },
     "thumbnail": {
       "href": "./thumbnail.png",
@@ -450,8 +450,8 @@
       ],
       "title": "ghcnd-inventory.txt (NOAA, fixed width)",
       "description": "First and last year of unflagged data per station and element (readme.txt section VII).",
-      "file:size": 36417418,
-      "file:checksum": "d50110bd70df6df82c082a0ac4dfa5553d7eaf"
+      "file:size": 36424272,
+      "file:checksum": "d501101c197ce0df2e12d2231eaa2131c652ba"
     },
     "source-countries": {
       "href": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-countries.txt",

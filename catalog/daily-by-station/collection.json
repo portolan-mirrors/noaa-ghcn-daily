@@ -96,7 +96,7 @@
       ]
     }
   },
-  "updated": "2026-12-25T05:22:21Z",
+  "updated": "2027-01-01T16:09:57Z",
   "ghcnd:source_updated": "2026-12-16T20:46:46Z",
   "partition:scheme": "hive",
   "partition:strategy": "attribute",
