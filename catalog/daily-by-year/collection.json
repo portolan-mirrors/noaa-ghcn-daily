@@ -96,8 +96,8 @@
       ]
     }
   },
-  "updated": "2027-01-01T16:09:57Z",
-  "ghcnd:source_updated": "2027-01-01T01:47:34Z",
+  "updated": "2027-01-02T14:53:10Z",
+  "ghcnd:source_updated": "2027-01-02T02:04:22Z",
   "partition:scheme": "hive",
   "partition:strategy": "temporal",
   "partition:keys": [
@@ -437,8 +437,8 @@
       "title": "Year items (STAC-GeoParquet)",
       "description": "Every year item of this collection as one row, with its assets: the quickest way to find the files of a year and element.",
       "table:row_count": 264,
-      "file:size": 1414092,
-      "file:checksum": "1220ce3072fd27d74e3c178df3e4acc13cfdca1040cc515bf57fcfd85b21be39312e"
+      "file:size": 1414357,
+      "file:checksum": "12207c958543605537621345aac7b019a38f7dd3388c666cd97dd59177ae688a5f97"
     },
     "thumbnail": {
       "href": "./thumbnail.png",
